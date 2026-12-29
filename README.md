@@ -1,6 +1,9 @@
-# Slice Squad
+# Slice Squad and Street Sprint
 
-A party game for one to four people. A phone camera tracks everyone's hands, and each player slices fruit in their own part of the screen. Made to be mirrored to a TV.
+Two party games for one to four people, with a phone camera as the controller. Made to be mirrored to a TV. Pick the game on the first page.
+
+- **Slice Squad**: slice flying fruit with your hands and dodge the bombs.
+- **Street Sprint**: run on the spot to race a runner who carries a car round the waist. Knees drive it, pumping your arms adds speed, and raising both hands with a full meter gives a turbo. 250 metres, and the race ends 30 seconds after the first finisher.
 
 ## Run it
 
@@ -35,7 +38,8 @@ Fruit is worth 10 points, a glowing mango 50, and a bomb costs 30. Quick slices 
 
 ## Files
 
-- `index.html`: the game
+- `index.html`: the first page, shared parts and Slice Squad
+- `run.js`: Street Sprint
 - `online/room.js`: rooms, video and voice between two phones
 - `online/peerjs.min.js`: PeerJS 1.5.4 (MIT)
 - `tracker/worker.js`: finds people in each camera frame, on the device
