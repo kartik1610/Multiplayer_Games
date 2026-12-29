@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Slice Squad</title>
-<meta name="claude:search" content="A party game for one to four players that uses a phone camera as the controller. Players stand side by side, raise a hand to join, and slice flying fruit with their hands in their own quarter of the screen while avoiding bombs. Sixty-second rounds with combos and a winner screen. Bright watermelon-red look with drawn fruit; made to be mirrored to a TV. A motion-controlled fruit slicing game.">
+<meta name="claude:search" content="A party game for one to four players that uses a phone camera as the controller. Players stand side by side, raise a hand to join, and slice flying fruit with their hands in their own quarter of the screen while avoiding bombs. Sixty-second rounds with combos and a winner screen. Bright watermelon-red look with drawn fruit; made to be mirrored to a TV. Two homes can share a round online with live video and voice. A motion-controlled fruit slicing game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Baloo+2:wght@500;700&display=swap">
 <style>
@@ -30,7 +30,7 @@ video{opacity:0;pointer-events:none;width:2px;height:2px}
 #note{background:var(--deep);border-radius:14px;padding:12px 16px}
 </style>
 <canvas id="stage" aria-label="Game screen"></canvas>
-<video id="cam" playsinline muted autoplay></video>
+<video id="cam" playsinline muted autoplay></video><video id="far" playsinline autoplay></video>
 
 <main id="title" class="screen"><div class="in">
   <h1>Slice Squad</h1>
@@ -41,35 +41,77 @@ video{opacity:0;pointer-events:none;width:2px;height:2px}
     <li>Step back about 3 metres, side by side.</li>
   </ul>
   <p id="note" role="status" hidden></p>
-  <div class="row"><button class="go" id="start">Start camera</button><button id="touch">Play by touch</button></div>
-  <p>Video stays on this phone. Nothing is recorded or uploaded.</p>
+  <div class="row"><button class="go" id="start">Start camera</button><button id="online">Play online</button><button id="touch">Play by touch</button><button class="named">Player names</button></div>
+  <p>Nothing is recorded. Video stays on this phone unless you play online, when only the other home gets it.</p>
 </div></main>
 
 <style>
 #bar{position:fixed;left:0;right:0;bottom:0;padding:10px max(16px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:var(--deep);justify-content:space-between}
 #bar .row{gap:8px}
 #pause{position:fixed;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));width:46px;padding:0;background:#2b0814b3}
+#hush{position:fixed;right:calc(max(10px,env(safe-area-inset-right)) + 54px);top:max(10px,env(safe-area-inset-top));background:#2b0814b3;padding:0 14px}
 #menu,#turn{background:#2b0814e6;display:grid;place-content:center;justify-items:center;text-align:center;gap:20px}
 #menu .row{justify-content:center}
 #turn{z-index:9}
 </style>
 <div id="bar" class="row" hidden>
   <div class="row" id="pick" role="group" aria-label="Number of players"></div>
-  <div class="row"><button class="go" id="begin">Start round</button><button id="mode">Fast mode</button><button id="flip">Flip camera</button><button id="home">Exit</button></div>
+  <div class="row"><button class="go" id="begin">Start round</button><button id="mode">Fast mode</button><button id="flip">Flip camera</button><button class="named">Names</button><button id="invite">Invite</button><button class="voice">Mute</button><button id="home">Exit</button></div>
 </div>
 <button id="pause" aria-label="Pause" hidden>II</button>
-<div id="menu" class="screen" hidden><h2 id="mhead">Paused</h2><div class="row"><button class="go" id="resume">Resume</button><button id="again">Restart round</button><button id="fresh">Change players</button><button id="quit">Exit</button></div></div>
+<button id="hush" class="voice" hidden>Mute</button>
+<div id="menu" class="screen" hidden><h2 id="mhead">Paused</h2><div class="row"><button class="go" id="resume">Resume</button><button id="again">Restart round</button><button id="fresh">Change players</button><button class="named">Names</button><button id="quit">Exit</button></div></div>
+<style>
+.panel{background:var(--deep);z-index:8}
+.panel>div{width:min(100%,560px);margin:auto;display:grid;gap:16px}
+.panel h2{font-size:clamp(30px,7vmin,48px)}
+.panel input{width:100%;min-height:48px;border:2px solid #ffffff4d;border-radius:12px;background:#fff;color:var(--deep);font:700 18px "Baloo 2",system-ui,sans-serif;padding:8px 14px;user-select:text;-webkit-user-select:text}
+.panel input:focus{outline:3px solid var(--sun);outline-offset:1px}
+#names .list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+#names label{display:grid;gap:4px}
+#net form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+#code{text-transform:uppercase;letter-spacing:.12em}
+#netnote{color:var(--sun)}
+</style>
+<section id="names" class="screen panel" hidden><div><h2>Player names</h2><p>People get these names in the order they raise a hand.</p><div class="list"></div><div class="row"><button class="go" id="named">Done</button><button id="unname">Clear names</button></div></div></section>
+<section id="net" class="screen panel" hidden><div><h2>Play with another home</h2><p>One home creates a room and shares the code. Up to four players in total.</p>
+<div class="row"><button class="go" id="create">Create room</button></div>
+<form id="joinform"><input id="code" aria-label="Room code" placeholder="Room code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="join">Join room</button></form>
+<p id="netnote" role="status" hidden></p><p>The other home sees your camera and hears your mic while you’re in the room. Only share the code with people you know.</p>
+<div class="row"><button id="netback">Back</button></div></div></section>
 <div id="turn" class="screen" hidden><h2>Turn your phone sideways</h2><p>The game needs a wide view to fit everyone.</p></div>
 
+<script src="online/room.js"></script>
 <script>
 {
 const $ = i => document.getElementById(i), cv = $('stage'), g = cv.getContext('2d'), cam = $('cam');
-const COL = ['#ff6b5e', '#ffd23f', '#35c9ee', '#ff8fd6'], NAME = ['Red', 'Yellow', 'Blue', 'Pink'];
+const COL = ['#ff6b5e', '#ffd23f', '#35c9ee', '#ff8fd6'], SHADE = ['Red', 'Yellow', 'Blue', 'Pink'];
 const ROUND = 60, FLIGHT = 2.7, R = .115, TAU = Math.PI * 2;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
-const S = { mode: 'title', input: 'touch', t: 0, n: 4, players: [], sched: [], tracks: [], paused: false, facing: 'environment', fps: 0, best: 0, hint: '' };
+const GIT = 'https://raw.githack.com/kartik1610/FootNotes/slice-squad/index.html';
+const S = { mode: 'title', input: 'touch', t: 0, n: 4, players: [], sched: [], tracks: [], paused: false, facing: 'environment', fps: 0, best: 0, hint: '', lanes: 1, order: [], ready: false, left: 6 };
 try { S.best = +localStorage.getItem('slice-best') || 0; } catch {}
+/* ---------- names ---------- */
+let names = ['', '', '', ''];
+const tidy = v => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, 12);
+try { const v = JSON.parse(localStorage.getItem('slice-names')); if (Array.isArray(v)) names = [0, 1, 2, 3].map(i => tidy(v[i])); } catch {}
+// At home colours run Red, Yellow, Blue, Pink. A visiting home counts from the other end, so two homes never share one.
+const slotOf = k => net.role === 'guest' ? 3 - k : k, myName = slot => names[slotOf(slot)] || SHADE[slot];
+const title = P => P.far ? P.name : myName(P.slot);
+let naming = false;
+function askNames(open) {
+  naming = open; $('names').hidden = !open; if (!open) { document.activeElement?.blur(); show(); return; }
+  $('names').querySelector('.list').replaceChildren(...names.map((n, k) => { const l = document.createElement('label'), i = document.createElement('input'), t = document.createElement('span'); t.textContent = `Player ${k + 1} (${SHADE[slotOf(k)]})`; t.style.color = COL[slotOf(k)]; i.id = 'name' + k; i.maxLength = 12; i.value = n; i.autocomplete = 'off'; i.enterKeyHint = k < 3 ? 'next' : 'done';
+    i.oninput = () => { names[k] = tidy(i.value); try { localStorage.setItem('slice-names', JSON.stringify(names)); } catch {} };
+    i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') k < 3 ? $('name' + (k + 1)).focus() : askNames(false); }; l.append(t, i); return l; }));
+}
+let farList = [], farBusy = false, farMotion = false;
+const net = sliceRoom({
+  message: m => onMessage(m), joined: () => { snd.join(); S.hint = ''; if (S.mode !== 'lobby' && S.mode !== 'title') toLobby(false); show(); }, left: () => farLeft(),
+  trouble: t => { if (S.mode !== 'title') { exit(); $('net').hidden = false; } netNote(t); },
+  farStream: st => { const v = $('far'); v.srcObject = st; if (st) v.play().catch(() => addEventListener('pointerdown', () => v.play().catch(() => {}), { once: true })); }
+});
 let W = 1, H = 1, stream = null, worker = null, trackerReady = false, busy = false, busyAt = 0, lastFrame = -1, lastPose = 0, ids = 1, camRun = 0, errors = 0;
 
 /* ---------- sound ---------- */
@@ -140,7 +182,7 @@ const stamp = (img, x, y, r, rot) => { const s = r / SP * img.width; g.save(); g
 /* ---------- screens ---------- */
 function show() {
   const m = S.mode;
-  $('title').hidden = m !== 'title'; $('bar').hidden = m !== 'lobby'; $('pause').hidden = !(m === 'count' || m === 'play') || S.paused;
+  $('title').hidden = m !== 'title'; $('bar').hidden = m !== 'lobby'; $('pause').hidden = !(m === 'count' || m === 'play') || S.paused; $('hush').hidden = $('pause').hidden || !net.live || !net.hasMic;
   $('menu').hidden = !(S.paused || m === 'results');
   $('mhead').hidden = m === 'results'; $('mhead').textContent = 'Paused'; $('resume').hidden = m === 'results'; $('again').textContent = m === 'results' ? 'Play again' : 'Restart round';
   $('again').className = m === 'results' ? 'go' : '';
@@ -148,7 +190,9 @@ function show() {
   $('menu').querySelector('.row').style.pointerEvents = 'auto';
   const body = S.input === 'body';
   $('pick').hidden = $('begin').hidden = body; $('flip').hidden = $('mode').hidden = S.input === 'touch';
-  $('mode').textContent = body ? 'Fast mode' : 'Hand tracking'; $('mode').disabled = false;
+  $('invite').hidden = net.role !== 'host' || net.live;
+  for (const b of document.querySelectorAll('.voice')) { if (b.id !== 'hush') b.hidden = !net.role || !net.hasMic; b.textContent = net.muted ? 'Unmute' : 'Mute'; b.setAttribute('aria-pressed', net.muted); }
+  $('begin').textContent = net.role ? S.ready ? 'Not ready' : 'Ready' : 'Start round'; $('mode').textContent = body ? 'Fast mode' : 'Hand tracking'; $('mode').disabled = false;
   $('pick').innerHTML = [1, 2, 3, 4].map(i => `<button data-n="${i}" aria-pressed="${i === S.n}">${i}</button>`).join('') + '<span>players</span>';
   turned();
 }
@@ -171,6 +215,7 @@ async function openCam() {
   try { const z = tr.getCapabilities?.().zoom; if (z && z.min < 1) await tr.applyConstraints({ advanced: [{ zoom: z.min }] }); } catch {}
   if (run !== camRun) return false;
   tr.onended = () => { exit('The camera stopped. Tap Start camera to carry on.'); };
+  net.setCamera(tr);
   cam.srcObject = s; try { await cam.play(); } catch (e) { if (run === camRun && cam.paused) throw e; }
   return run === camRun;
 }
@@ -188,7 +233,7 @@ async function start() {
   } catch (e) { stopCam(); note(camError(e)); }
   finally { $('start').disabled = false; $('start').textContent = 'Start camera'; }
 }
-function exit(msg = '') { stopCam(); S.paused = false; S.mode = 'title'; S.players = []; S.tracks = []; try { lock?.release(); } catch {} lock = null; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); note(msg); show(); }
+function exit(msg = '') { net.leave(); S.ready = false; stopCam(); S.paused = false; S.mode = 'title'; S.players = []; S.tracks = []; try { lock?.release(); } catch {} lock = null; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); note(msg); show(); }
 
 /* ---------- body tracker ---------- */
 let trackerFailed = false, loadPct = 0, loadTimer;
@@ -214,7 +259,7 @@ function loadTracker() {
       else if (m.type === 'poses') {
         busy = false; errors = 0; const now = performance.now();
         if (lastPose) S.fps = mix(S.fps || 15, 1000 / Math.max(1, now - lastPose), .1);
-        lastPose = now; if (S.input === 'body' && stream) onPoses(m.poses, now / 1000, (cam.videoWidth || 16) / (cam.videoHeight || 9));
+        lastPose = now; if (S.input === 'body' && stream) onPoses(m.poses.map((p, i) => Object.assign(p, { sig: m.looks[i] })), now / 1000, (cam.videoWidth || 16) / (cam.videoHeight || 9));
       }
     };
     stall(); worker.postMessage({ type: 'init', base });
@@ -232,6 +277,8 @@ async function pump() {
     busyAt = performance.now(); worker.postMessage({ type: 'frame', frame: f, t: Math.round(performance.now()) }, [f]);
   } catch { busy = false; }
 }
+const look2 = (a, b) => a && b ? a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0) / a.length / 60 : 0;
+const blend = (a, b, k) => a ? a.map((v, i) => mix(v, b[i], k)) : b;
 /* Poses arrive as [x,y,visibility] for nose, shoulders, wrists, index fingers, hips. x is scaled so one unit is the picture height both ways. */
 function onPoses(raw, now, A) {
   const found = [];
@@ -242,17 +289,24 @@ function onPoses(raw, now, A) {
     const hips = hl.v > .2 && hr.v > .2 ? Math.hypot((hl.x + hr.x) / 2 - x, (hl.y + hr.y) / 2 - y) : 0;
     const size = Math.max(hips, wide * 1.25); if (size < .04) continue;
     if (found.some(f => Math.hypot(f.x - x, f.y - y) < .35 * Math.max(size, f.size))) continue;
-    found.push({ x, y, size, hands: [[wl, il], [wr, ir]].map(([w, i]) => ({ x: mix(w.x, i.x, .6), y: mix(w.y, i.y, .6), ok: w.v > .18 })) });
+    found.push({ x, y, size, sig: p.sig, hands: [[wl, il], [wr, ir]].map(([w, i]) => ({ x: mix(w.x, i.x, .6), y: mix(w.y, i.y, .6), ok: w.v > .18 })) });
   }
-  const pairs = [];
-  for (const t of S.tracks) for (const f of found) {
-    const d = Math.hypot(t.x - f.x, t.y - f.y) / Math.max(t.size, f.size), away = now - t.seen;
-    if (d < clamp(1 + away * 1.5, 1, 3)) pairs.push([d, t, f]);
-  }
-  pairs.sort((m, n) => m[0] - n[0]);
-  const usedT = new Set, usedF = new Set;
-  for (const [, t, f] of pairs) {
-    if (usedT.has(t) || usedF.has(f)) continue; usedT.add(t); usedF.add(f);
+  // Match people to colours: nearest place and most similar clothes, best overall fit for everyone at once.
+  const T = S.tracks, cost = T.map(t => found.map(f => {
+    const d = Math.hypot(t.x - f.x, t.y - f.y) / Math.max(t.size, f.size), away = now - t.seen, unlike = look2(t.ref, f.sig);
+    if (d > clamp(1 + away * 1.5, 1, 3) || (away > .5 && away < 4 && unlike > .8)) return 9;
+    return d + unlike * 1.6;
+  }));
+  let best = 1e9, plan = [];
+  (function go(i, sum, used, pick) {
+    if (sum >= best) return; if (i === T.length) { best = sum; plan = pick; return; }
+    for (let j = 0; j < found.length; j++) if (cost[i][j] < 5 && !(used >> j & 1)) go(i + 1, sum + cost[i][j], used | 1 << j, [...pick, j]);
+    go(i + 1, sum + 5, used, [...pick, -1]);
+  })(0, 0, 0, []);
+  const usedF = new Set;
+  for (const [n, t] of T.entries()) {
+    if (plan[n] < 0) continue; const f = found[plan[n]]; usedF.add(f);
+    if (f.sig) { t.cur = blend(t.cur, f.sig, .3); t.ref = blend(t.ref, f.sig, S.mode === 'lobby' || S.mode === 'count' ? .15 : look2(t.ref, f.sig) < .35 ? .01 : 0); }
     const gap = now - t.seen, dt = Math.max(.001, gap), k = gap > .6 ? 1 : 1 - Math.exp(-dt * 7), old = { x: t.x, y: t.y, size: t.size };
     t.x = mix(t.x, f.x, k); t.y = mix(t.y, f.y, k); t.size = mix(t.size, f.size, k * .6 + (gap > .6 ? .4 : 0)); t.seen = now;
     f.hands.forEach((h, i) => {
@@ -267,19 +321,29 @@ function onPoses(raw, now, A) {
       }
     });
   }
+  // Safety net: if two players keep wearing each other's clothes, they were mixed up, so swap them back.
+  for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) {
+    const a = T[i], b = T[j]; if (a.seen !== now || b.seen !== now || !a.cur || !b.cur || look2(a.ref, b.ref) < .4) continue;
+    const mixed = look2(a.cur, b.ref) + look2(b.cur, a.ref) < .5 * (look2(a.cur, a.ref) + look2(b.cur, b.ref));
+    a.mix ??= {}; a.mix[b.id] = mixed ? (a.mix[b.id] || 0) + 1 : 0;
+    if (a.mix[b.id] > 5) { for (const k of ['x', 'y', 'size', 'hands', 'cur']) [a[k], b[k]] = [b[k], a[k]]; a.mix[b.id] = 0; for (const t of [a, b]) if (S.players[t.player]) S.players[t.player].trail = []; }
+  }
   if (S.mode === 'lobby') {
-    for (const f of found) if (!usedF.has(f)) S.tracks.push({ id: ids++, x: f.x, y: f.y, size: f.size, seen: now, hands: f.hands.map(h => h.ok ? { x: h.x, y: h.y, t: now } : null), up: 0, joined: false });
-    S.tracks = S.tracks.filter(t => now - t.seen < 1.5);
+    for (const f of found) if (!usedF.has(f)) S.tracks.push({ id: ids++, x: f.x, y: f.y, size: f.size, seen: now, ref: f.sig, cur: f.sig, hands: f.hands.map(h => h.ok ? { x: h.x, y: h.y, t: now } : null), up: 0, joined: false });
+    S.tracks = S.tracks.filter(t => now - t.seen < (t.joined ? 4 : 1.5));
     for (const t of S.tracks) {
       const dt = Math.min(.2, now - (t.chk ?? now)); t.chk = now;
       t.up = t.seen === now && t.hands.some(h => h && h.y < t.y - t.size * .55) ? t.up + dt : 0;
-      if (!t.joined && t.up > .5 && S.tracks.filter(o => o.joined).length < 4) { t.joined = true; S.left = 6; snd.join(); }
+      if (!t.joined && t.up > .5) { // the colour is fixed here and stays with this person
+        const taken = S.tracks.filter(o => o.joined).map(o => o.slot), k = [0, 1, 2, 3].find(k => !taken.includes(slotOf(k)));
+        if (taken.length + farList.length < 4) { t.joined = true; t.slot = slotOf(k); S.left = 6; snd.join(); }
+      }
     }
   }
   if (S.mode === 'results' && S.t > 2.5) {
     const up = S.tracks.some(t => t.seen === now && t.hands.every(h => h && h.y < t.y - t.size * .55));
     S.upFor = up ? (S.upFor || 0) + Math.min(.2, now - (S.upAt ?? now)) : 0; S.upAt = now;
-    if (S.upFor > 1.1) rematch();
+    if (S.upFor > 1.1) { S.upFor = 0; again(); }
   }
 }
 
@@ -304,24 +368,39 @@ function moveIn(P, u, v, r) { // share of moving pixels in a circle of the playe
 }
 
 /* ---------- rounds ---------- */
-function toLobby() { S.mode = 'lobby'; S.paused = false; S.players = []; S.tracks = []; S.left = 6; S.hint = ''; S.slow = 0; $('begin').disabled = false; show(); }
+function toLobby(tell = true) { if (tell) net.send({ k: 'lobby' }); S.ready = false; S.mode = 'lobby'; S.paused = false; S.players = []; S.tracks = []; S.left = 6; S.hint = ''; S.slow = 0; $('begin').disabled = false; show(); }
 function cells(n) {
   const w = W / 2, h = H / 2;
   if (n === 1) return [{ x: 0, y: 0, w: W, h: H }];
   if (n === 2) return [0, 1].map(i => ({ x: i * w, y: 0, w, h: H }));
   return [0, 1, 2, 3].slice(0, n).map(i => ({ x: i % 2 * w, y: (i >> 1) * h, w, h }));
 }
-function setup(n, tracks) {
-  S.n = n; const c = cells(n);
-  S.players = c.map((box, i) => ({ i, box, col: COL[i], score: 0, shown: 0, combo: 0, last: -9, top: 0, cut: 0, live: [], bits: [], pops: [], trail: [], flash: 0, view: null, track: tracks?.[i] || null }));
-  tracks?.forEach((t, i) => t.player = i); if (tracks) S.tracks = tracks;
+// Who is in on this phone, left to right as they face the TV.
+const mineIn = () => S.input === 'body' ? S.tracks.filter(t => t.joined).sort((a, b) => a.x < b.x ? 1 : -1).map(t => t.slot)
+  : S.ready ? [...Array(Math.min(S.n, 4 - farList.length)).keys()].map(slotOf) : [];
+const roster = () => mineIn().map(slot => ({ slot, name: myName(slot) }));
+function setup(list) { // list: [{ slot, name, far }] in the order of the cells
+  const c = cells(list.length), mine = list.filter(o => !o.far); S.lanes = Math.max(1, mine.length); S.order = list;
+  const now = performance.now() / 1000;
+  S.players = list.map((o, i) => ({ i, box: c[i], slot: o.slot, name: o.name, far: !!o.far, col: COL[o.slot], lane: mine.indexOf(o), score: 0, shown: 0, combo: 0, last: -9, top: 0, cut: 0, live: [], bits: [], pops: [], trail: [], flash: 0, view: null, hands: [], rq: .43,
+    track: o.far || S.input !== 'body' ? null : S.tracks.find(t => t.slot === o.slot) || { id: ids++, slot: o.slot, joined: true, x: .9, y: .45, size: .15, seen: now - 9, hands: [], up: 0 } }));
+  if (S.input === 'body') { S.tracks = S.players.filter(P => P.track).map(P => P.track); for (const P of S.players) if (P.track) P.track.player = P.i; }
 }
-function begin(wait = 3.99) {
-  S.mode = 'count'; S.paused = false; S.t = 0; S.wait = wait; S.lastTick = 99; S.sched = plan(); S.next = 0; S.upFor = 0;
-  for (const p of S.players) Object.assign(p, { score: 0, shown: 0, combo: 0, last: -9, top: 0, cut: 0, live: [], bits: [], pops: [], trail: [], flash: 0 });
+const waitFor = () => S.input === 'motion' || farMotion ? 9.99 : 3.99;
+function launch(list) { // the host, or a phone on its own, starts a round
+  setup(list); const wait = net.live ? waitFor() : S.input === 'motion' ? 9.99 : 3.99; begin(wait);
+  if (net.live) net.send({ k: 'start', wait, sched: S.sched, order: list.map(o => ({ slot: o.slot, name: o.far ? o.name : myName(o.slot), far: !!o.far })) });
+}
+function again() {
+  if (net.live && net.role === 'guest') { net.send({ k: 'again' }); return; }
+  const list = S.order.filter(o => !o.far || net.live); if (list.length) launch(list); else toLobby();
+}
+function begin(wait = 3.99, sched = plan()) {
+  S.mode = 'count'; S.paused = false; S.t = 0; S.wait = wait; S.lastTick = 99; S.sched = sched; S.next = 0; S.finals = false; S.upFor = 0;
+  for (const p of S.players) Object.assign(p, { score: 0, shown: 0, combo: 0, last: -9, top: 0, cut: 0, live: [], bits: [], pops: [], trail: [], flash: 0, done: new Set, gone: false });
+  if (naming) askNames(false);
   show();
 }
-function rematch() { snd.join(); begin(); }
 function plan() { // one schedule for everyone, so each player gets the same fruit
   const out = []; let t = .3, wasBomb = true, lastX = 0;
   const put = (t, kind) => { let x; do x = Math.random() * 2 - 1; while (Math.abs(x - lastX) < .35); lastX = x; out.push({ id: out.length, t, kind, x0: x, x1: clamp(x + (Math.random() - .5) * .9, -1, 1), top: mix(.16, .42, Math.random()), spin: (Math.random() - .5) * 5 }); };
@@ -338,16 +417,18 @@ function plan() { // one schedule for everyone, so each player gets the same fru
 }
 const reach = P => {
   const q = P.box.w / P.box.h;
+  if (P.far) return Math.min(.45, P.rq / q);
   if (S.input === 'touch') return .4;
-  if (S.input === 'motion') return Math.min(.4, (cam.videoWidth || 16) / (cam.videoHeight || 9) / S.n / P.view.h / q / 2 * .8);
+  if (S.input === 'motion') return Math.min(.4, (cam.videoWidth || 16) / (cam.videoHeight || 9) / S.lanes / P.view.h / q / 2 * .8);
   return Math.min(.4, 1.25 / (2.9 * q));
 };
 function place(P, f) { const a = (S.t - f.t) / FLIGHT, e = 1 + R * 1.3, y = f.top + (e - f.top) * (2 * a - 1) ** 2; return { u: .5 + mix(f.x0, f.x1, a) * reach(P), v: y, a }; }
 const px = (P, u, v) => ({ x: P.box.x + u * P.box.w, y: P.box.y + v * P.box.h });
 const toCell = (P, x, y) => ({ u: .5 - (x - P.view.x) / (P.view.h * P.box.w / P.box.h), v: .5 + (y - P.view.y) / P.view.h });
-function look(P) { // the part of the picture shown behind each player, lined up with their hands
+function look(P) {
+  if (P.far) return; // the part of the picture shown behind each player, lined up with their hands
   if (S.input === 'body') { const t = P.track; P.view = { x: t.x, y: t.y - t.size * .05, h: t.size * 2.9 }; }
-  else if (S.input === 'motion') { const A = (cam.videoWidth || 16) / (cam.videoHeight || 9); P.view = { x: A * (1 - (P.i + .5) / S.n), y: .45, h: S.n < 3 ? .9 : .65 }; }
+  else if (S.input === 'motion') { const A = (cam.videoWidth || 16) / (cam.videoHeight || 9); P.view = { x: A * (1 - (P.lane + .5) / S.lanes), y: .45, h: S.lanes < 3 ? .9 : .65 }; }
 }
 function swipe(P, a, b, dt, hand) {
   const w = P.box.w, h = P.box.h, ax = a.u * w, ay = a.v * h, bx = b.u * w, by = b.v * h, dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy);
@@ -360,21 +441,27 @@ function swipe(P, a, b, dt, hand) {
 }
 function cut(P, f, q, ang) {
   P.live.splice(P.live.indexOf(f), 1);
+  const tell = pts => net.live && net.send({ k: 'cut', slot: P.slot, id: f.id, kind: f.kind, x: (q.u - .5) / reach(P), v: q.v, ang, pts, score: P.score });
   if (f.kind === 'bomb') {
     P.score = Math.max(0, P.score - 30); P.combo = 0; P.flash = 1; snd.bomb(); try { navigator.vibrate?.(80); } catch {}
-    P.pops.push({ u: q.u, v: q.v, s: '-30', c: '#ff5a5a', t: 0 }); splash(P, q, ['#ff6b2c', '#ffd23f', '#5a4650'], 22); return;
+    burst(P, f.kind, q, ang, -30); tell(-30); return;
   }
   P.combo = S.t - P.last < 1.1 ? P.combo + 1 : 1; P.last = S.t; P.cut++; P.top = Math.max(P.top, P.combo);
   const pts = (f.kind === 'gold' ? 50 : 10) + 5 * Math.min(P.combo - 1, 4); P.score += pts;
-  P.pops.push({ u: q.u, v: q.v, s: '+' + pts, c: '#fff', t: 0 });
   f.kind === 'gold' ? snd.gold() : snd.slice(Math.min(P.combo, 6));
-  for (const s of [0, 1]) P.bits.push({ img: art[f.kind].half, u: q.u, v: q.v, du: (s ? 1 : -1) * -Math.sin(ang) * .3, dv: (s ? 1 : -1) * Math.cos(ang) * .3 - .25, rot: ang + (s ? 0 : Math.PI), dr: (s ? 1 : -1) * 2.2, t: 0 });
-  splash(P, q, [FRUIT[f.kind].flesh, FRUIT[f.kind].skin], calm ? 4 : 11);
+  burst(P, f.kind, q, ang, pts); tell(pts);
+}
+function burst(P, kind, q, ang, pts) {
+  P.pops.push({ u: q.u, v: q.v, s: (pts > 0 ? '+' : '') + pts, c: pts > 0 ? '#fff' : '#ff5a5a', t: 0 });
+  if (kind === 'bomb') { splash(P, q, ['#ff6b2c', '#ffd23f', '#5a4650'], 22); return; }
+  for (const s of [0, 1]) P.bits.push({ img: art[kind].half, u: q.u, v: q.v, du: (s ? 1 : -1) * -Math.sin(ang) * .3, dv: (s ? 1 : -1) * Math.cos(ang) * .3 - .25, rot: ang + (s ? 0 : Math.PI), dr: (s ? 1 : -1) * 2.2, t: 0 });
+  splash(P, q, [FRUIT[kind].flesh, FRUIT[kind].skin], calm ? 4 : 11);
 }
 function splash(P, q, cols, n) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, s = .15 + Math.random() * .7; P.bits.push({ c: cols[i % cols.length], r: .008 + Math.random() * .02, u: q.u, v: q.v, du: Math.cos(a) * s, dv: Math.sin(a) * s - .2, rot: 0, dr: 0, t: .4 }); } if (P.bits.length > 90) P.bits.splice(0, P.bits.length - 90); }
 function finish() {
-  S.mode = 'results'; S.t = 0; S.upFor = 0; S.rank = [...S.players].sort((a, b) => b.score - a.score); S.record = S.rank[0].score > S.best;
-  if (S.record) { S.best = S.rank[0].score; try { localStorage.setItem('slice-best', S.best); } catch {} }
+  S.mode = 'results'; S.t = 0; S.upFor = 0; const top = Math.max(0, ...S.players.filter(P => !P.far).map(P => P.score)); S.record = top > S.best;
+  if (S.record) { S.best = top; try { localStorage.setItem('slice-best', S.best); } catch {} }
+  if (net.live) net.send({ k: 'final', p: S.players.filter(P => !P.far).map(P => ({ slot: P.slot, score: P.score, cut: P.cut, top: P.top })) });
   snd.end(); show();
 }
 
@@ -382,9 +469,16 @@ function finish() {
 function step(dt) {
   if (S.paused || turned()) return;
   if (S.mode === 'lobby') {
+    if (net.live) {
+      const me = naming ? 0 : mineIn().length, all = me && farList.length && !farBusy;
+      if (net.role === 'host') {
+        if (me + farList.length !== S.count) { S.count = me + farList.length; S.left = 6; }
+        if (!all) S.left = 6; else { const b = Math.ceil(S.left); S.left -= dt; if (Math.ceil(S.left) < b && S.left > 0) snd.tick(); if (S.left <= 0) { launch([...roster(), ...farList.map(o => ({ ...o, far: true }))].slice(0, 4)); return; } }
+      }
+    }
     if (S.input === 'body') {
-      const j = S.tracks.filter(t => t.joined);
-      if (j.length) { const b = Math.ceil(S.left); S.left -= dt; if (Math.ceil(S.left) < b && S.left > 0) snd.tick(); if (S.left <= 0) { j.sort((a, b) => b.x - a.x); setup(j.length, j); begin(); } } else S.left = 6;
+      const j = net.role || naming ? [] : S.tracks.filter(t => t.joined);
+      if (j.length) { const b = Math.ceil(S.left); S.left -= dt; if (Math.ceil(S.left) < b && S.left > 0) snd.tick(); if (S.left <= 0) { launch(roster()); return; } } else if (!net.role) S.left = 6;
       if (trackerReady && S.fps) { S.slow = S.fps < 8 ? S.slow + dt : 0; if (S.slow > 5) S.hint = 'Tracking is slow on this phone. Fast mode may feel better.'; else if (S.slow === 0) S.hint = ''; }
     }
     return;
@@ -393,17 +487,17 @@ function step(dt) {
   for (const P of S.players) look(P);
   if (S.mode === 'count') { S.wait -= dt; const n = Math.ceil(S.wait); if (n !== S.lastTick && n <= 5) { S.lastTick = n; n > 1 ? snd.tick() : n === 1 && snd.go(); } if (S.wait <= .4) { S.mode = 'play'; S.t = 0; show(); } return; }
   S.t += dt;
-  if (S.mode === 'results') { if (S.input === 'body' && S.t > 25) toLobby(); return; }
-  while (S.next < S.sched.length && S.sched[S.next].t <= S.t) { const f = S.sched[S.next++]; for (const P of S.players) P.live.push({ ...f }); }
+  if (S.mode === 'results') { if (S.input === 'body' && S.t > 25 && !naming) toLobby(); return; }
+  while (S.next < S.sched.length && S.sched[S.next].t <= S.t) { const f = S.sched[S.next++]; for (const P of S.players) if (!P.done.has(f.id)) P.live.push({ ...f }); }
   const fresh = motion();
   for (const P of S.players) {
     for (const f of [...P.live]) {
-      const q = place(P, f); if (q.a >= 1) { P.live.splice(P.live.indexOf(f), 1); if (f.kind !== 'bomb') P.combo = 0; continue; }
-      if (fresh && q.a > .14 && q.v < .95 && moveIn(P, q.u, q.v, R * (f.kind === 'bomb' ? .8 : 1.2)) > (f.kind === 'bomb' ? .62 : .32)) cut(P, f, q, Math.random() * TAU);
+      const q = place(P, f); if (q.a >= 1) { P.live.splice(P.live.indexOf(f), 1); if (f.kind !== 'bomb' && !P.far) P.combo = 0; continue; }
+      if (fresh && !P.far && q.a > .14 && q.v < .95 && moveIn(P, q.u, q.v, R * (f.kind === 'bomb' ? .8 : 1.2)) > (f.kind === 'bomb' ? .62 : .32)) cut(P, f, q, Math.random() * TAU);
     }
     for (const b of P.bits) { b.t += dt; b.dv += 1.5 * dt; b.u += b.du * dt * P.box.h / P.box.w; b.v += b.dv * dt; b.rot += b.dr * dt; }
     P.bits = P.bits.filter(b => b.t < 1.1 && b.v < 1.3); for (const p of P.pops) p.t += dt; P.pops = P.pops.filter(p => p.t < .9);
-    P.flash = Math.max(0, P.flash - dt * 2); P.shown = mix(P.shown, P.score, Math.min(1, dt * 12)); if (S.t - P.last > 1.1) P.combo = 0;
+    P.flash = Math.max(0, P.flash - dt * 2); P.shown = mix(P.shown, P.score, Math.min(1, dt * 12)); if (!P.far && S.t - P.last > 1.1) P.combo = 0;
   }
   const left = Math.ceil(ROUND - S.t); if (left <= 5 && left > 0 && left !== S.lastTick) { S.lastTick = left; snd.tick(); }
   if (S.t >= ROUND) finish();
@@ -422,6 +516,7 @@ function poster(now) {
   stamp(art.melon.half, cx + r * .1, cy + r * .12 + b, r, -.35 + Math.PI * 2); stamp(art.melon.half, cx - r * .16, cy - r * .2 - b, r * .92, Math.PI - .35);
   for (const [k, x, y, s, a] of [['orange', -.95, .62, .3, .3], ['mango', .85, -.72, .34, -.4], ['kiwi', -.75, -.95, .22, .5], ['apple', .95, .78, .28, .2], ['bomb', -1.08, -.28, .17, -.2]]) stamp(art[k].full, cx + x * r * (tall ? .82 : .9), cy + y * r * .85 - b * 2 * s * 3, r * s, a + (calm ? 0 : Math.sin(now + x * 5) * .12));
 }
+const farCam = $('far'), farPic = () => net.live && farCam.readyState >= 2 && farCam.videoWidth;
 function lobby() {
   g.fillStyle = '#2b0814'; g.fillRect(0, 0, W, H);
   const pic = hasPic(), A = pic ? cam.videoWidth / cam.videoHeight : 16 / 9, s = Math.max(W / A, H), w = s * A, ox = (W - w) / 2, oy = (H - s) / 2;
@@ -430,22 +525,32 @@ function lobby() {
   if (S.input === 'body') {
     if (!trackerReady) { head = 'Getting hand tracking ready'; sub = 'First time only, about 11 MB'; pill(W * .3, H * .5, W * .4, u * 5, '#ffffff33'); pill(W * .3, H * .5, Math.max(u * 5, W * .4 * loadPct / 100), u * 5, '#ffd23f'); }
     else {
-      const j = S.tracks.filter(t => t.joined).sort((a, b) => b.x - a.x);
+      const j = S.tracks.filter(t => t.joined);
       for (const t of S.tracks) {
-        const x = W - (ox + t.x * s), y = oy + t.y * s, r = t.size * s, k = j.indexOf(t), c = k < 0 ? '#fff' : COL[k];
+        const x = W - (ox + t.x * s), y = oy + t.y * s, r = t.size * s, k = t.joined ? t.slot : -1, c = k < 0 ? '#fff' : COL[k];
         g.lineWidth = u * 1.2; g.strokeStyle = '#ffffff59'; g.beginPath(); g.arc(x, y - r * .1, r * 1.05, 0, TAU); g.stroke();
         g.strokeStyle = c; g.beginPath(); g.arc(x, y - r * .1, r * 1.05, -Math.PI / 2, -Math.PI / 2 + TAU * (k >= 0 ? 1 : clamp(t.up / .5, 0, 1))); g.stroke();
         for (const h of t.hands) if (h) oval(g, W - (ox + h.x * s), oy + h.y * s, u * 2.2, u * 2.2, c);
-        const label = k >= 0 ? NAME[k] + ' is in' : t.size > .34 ? 'Step back' : t.size < .075 ? 'Come closer' : 'Raise a hand';
+        const label = k >= 0 ? myName(k) + ' is in' : t.size > .34 ? 'Step back' : t.size < .075 ? 'Come closer' : 'Raise a hand';
         type(label, x, y + r * 1.35, u * 5, c, 'center', .22);
       }
       head = j.length ? `${j.length} in, starting in ${Math.max(1, Math.ceil(S.left))}` : S.tracks.length ? 'Raise a hand to join' : 'Stand where the camera can see you';
-      sub ||= j.length ? 'Raise a hand now to join this round' : 'Side by side, about 3 metres back';
+      const next = [0, 1, 2, 3].map(slotOf).find(k => !j.some(t => t.slot === k)), nm = next != null && j.length + farList.length < 4 ? names[slotOf(next)] : '';
+      sub ||= nm ? `Next hand up is ${nm}` : j.length + farList.length >= 4 ? 'Everyone’s in' : j.length ? 'Raise a hand now to join this round' : 'Side by side, about 3 metres back';
     }
   } else {
     head = S.input === 'motion' ? 'Fast mode' : 'Touch mode'; sub ||= S.input === 'motion' ? 'Pick how many players, then stand one per lane' : 'Pick how many players, then swipe in your own area';
-    if (S.input === 'motion') for (let i = 0; i < S.n; i++) { const x = W - (ox + w * (1 - i / S.n)), lw = w / S.n; g.fillStyle = COL[i] + '40'; g.fillRect(x, 0, lw - 2, H); type(NAME[i], clamp(x + lw / 2, u * 12, W - u * 12), H * .5, u * 8, COL[i], 'center', .2); }
+    if (S.input === 'motion') for (let i = 0; i < S.n; i++) { const x = W - (ox + w * (1 - i / S.n)), lw = w / S.n; g.fillStyle = COL[slotOf(i)] + '40'; g.fillRect(x, 0, lw - 2, H); type(myName(slotOf(i)), clamp(x + lw / 2, u * 12, W - u * 12), H * .5, u * 8, COL[slotOf(i)], 'center', .2); }
     else cells(S.n).forEach((c, i) => { g.fillStyle = COL[i] + '40'; g.fillRect(c.x + 2, c.y * .82 + 2, c.w - 4, c.h * .82 - 4); stamp(art[KINDS[i]].full, c.x + c.w / 2, c.y * .82 + c.h * .5, H * .08, 0); });
+  }
+  if (net.role && !net.live) { head = net.role === 'host' ? `Room code ${net.code}` : 'Joining the room'; sub = net.role === 'host' ? 'Waiting for the other home to join' : ''; }
+  if (net.live) {
+    const me = mineIn().length;
+    if (me && farList.length && !farBusy && !naming) head = `Starting in ${Math.max(1, Math.ceil(S.left))}`; else if (me) { head = 'Waiting for the other home'; sub = farBusy ? 'They’re not in the lobby yet' : 'They need to raise a hand'; }
+    const w = W * .27, h = w * 9 / 16, x = W - w - u * 3, y = u * 27; g.fillStyle = '#3d0c1c'; g.fillRect(x, y, w, h);
+    if (farPic()) { const vw = farCam.videoWidth, vh = farCam.videoHeight, k = Math.min(vw, vh * 16 / 9), kh = k * 9 / 16; g.save(); g.translate(x + w, y); g.scale(-1, 1); g.drawImage(farCam, (vw - k) / 2, (vh - kh) / 2, k, kh, 0, 0, w, h); g.restore(); } else fitType('Connecting video', x + w / 2, y + h / 2, u * 5, w * .9);
+    g.strokeStyle = '#fff'; g.lineWidth = u * .8; g.strokeRect(x, y, w, h);
+    farList.length ? farList.forEach((o, i) => fitType(o.name + ' is in', x + w / 2, y + h + u * (5 + i * 6), u * 5, w, COL[o.slot], 'center', .22)) : fitType('The other home', x + w / 2, y + h + u * 5, u * 5, w, '#fff', 'center', .22);
   }
   fitType(head, W / 2, u * 11, u * 9, W * .9, '#fff', 'center', .2); if (sub) fitType(sub, W / 2, u * 20, u * 5, W * .9, '#ffd23f', 'center', .22);
 }
@@ -453,72 +558,152 @@ function cell(P) {
   const b = P.box, u = b.h / 100; g.save(); g.beginPath(); g.rect(b.x, b.y, b.w, b.h); g.clip();
   g.fillStyle = '#3d0c1c'; g.fillRect(b.x, b.y, b.w, b.h);
   if (P.flash && !calm) g.translate(Math.sin(P.flash * 50) * u * 2.5 * P.flash, 0);
-  if (P.view && hasPic()) {
-    const vh = cam.videoHeight, sh = P.view.h * vh, sw = sh * b.w / b.h; g.save(); g.translate(b.x + b.w, b.y); g.scale(-1, 1); g.drawImage(cam, P.view.x * vh - sw / 2, P.view.y * vh - sh / 2, sw, sh, 0, 0, b.w, b.h); g.restore();
+  const pic = P.far ? farCam : cam;
+  if (P.view && !P.gone && (P.far ? farPic() : hasPic())) {
+    const vh = pic.videoHeight, sh = P.view.h * vh, sw = sh * b.w / b.h; g.save(); g.translate(b.x + b.w, b.y); g.scale(-1, 1); g.drawImage(pic, P.view.x * vh - sw / 2, P.view.y * vh - sh / 2, sw, sh, 0, 0, b.w, b.h); g.restore();
     g.fillStyle = '#2b081473'; g.fillRect(b.x, b.y, b.w, b.h);
     const e = b.w * (.5 - reach(P)) * .7; g.fillStyle = '#2b081480'; g.fillRect(b.x, b.y, e, b.h); g.fillRect(b.x + b.w - e, b.y, e, b.h);
   }
   for (const q of P.bits) { const p = px(P, q.u, q.v); g.globalAlpha = clamp((1.1 - q.t) * 3, 0, 1); q.img ? stamp(q.img, p.x, p.y, R * b.h, q.rot) : oval(g, p.x, p.y, q.r * b.h, q.r * b.h, q.c); } g.globalAlpha = 1;
   if (S.mode === 'play') for (const f of P.live) { const q = place(P, f), p = px(P, q.u, q.v); if (f.kind === 'gold') { g.globalAlpha = .4; oval(g, p.x, p.y, R * b.h * 1.4, R * b.h * 1.4, '#ffd23f'); g.globalAlpha = 1; } stamp(art[f.kind].full, p.x, p.y, R * b.h, f.spin * q.a); }
   for (const tr of P.trail) { if (!tr) continue; const l = tr.filter(q => S.t - q.t < .28); g.lineCap = 'round'; for (let i = 1; i < l.length; i++) { const a = px(P, l[i - 1].u, l[i - 1].v), c = px(P, l[i].u, l[i].v); for (const [col, w] of [[P.col, 5], ['#fff', 2]]) { g.strokeStyle = col; g.lineWidth = u * w * i / l.length; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(c.x, c.y); g.stroke(); } } }
-  if (S.input === 'body') for (const h of P.track.hands) if (h) { const q = toCell(P, h.x, h.y), p = px(P, q.u, q.v); oval(g, p.x, p.y, u * 3.6, u * 3.6, P.col); oval(g, p.x, p.y, u * 1.8, u * 1.8, '#fff'); }
+  if (P.far) for (const h of P.hands) { if (h) { const p = px(P, h.u, h.v); oval(g, p.x, p.y, u * 3.6, u * 3.6, P.col); oval(g, p.x, p.y, u * 1.8, u * 1.8, '#fff'); } }
+  else if (S.input === 'body') for (const h of P.track.hands) if (h) { const q = toCell(P, h.x, h.y), p = px(P, q.u, q.v); oval(g, p.x, p.y, u * 3.6, u * 3.6, P.col); oval(g, p.x, p.y, u * 1.8, u * 1.8, '#fff'); }
   for (const q of P.pops) { const p = px(P, q.u, q.v - q.t * .15); g.globalAlpha = clamp((.9 - q.t) * 3, 0, 1); type(q.s, p.x, p.y, u * 11, q.c, 'center', .2); } g.globalAlpha = 1;
   if (P.flash) { g.fillStyle = `rgba(255,60,60,${P.flash * .45})`; g.fillRect(b.x, b.y, b.w, b.h); }
   const tx = b.x + u * (P.i % 2 && S.players.length === 4 ? 25 : P.i && S.players.length === 2 ? 14 : 5);
-  type(Math.round(P.shown), tx, b.y + u * 12, u * 17, '#fff', 'left', .16); type(NAME[P.i], tx, b.y + u * 26, u * 10, P.col, 'left', .2);
+  type(Math.round(P.shown), tx, b.y + u * 12, u * 17, '#fff', 'left', .16); fitType(title(P), tx, b.y + u * 26, u * 10, b.w * .4, P.col, 'left', .2);
   if (P.combo > 1) type(P.combo + ' combo', tx, b.y + b.h - u * 11, u * 11, '#ffd23f', 'left', .2);
-  if (S.input === 'body' && S.mode !== 'results' && performance.now() / 1000 - P.track.seen > .8) { g.fillStyle = '#2b0814a6'; g.fillRect(b.x, b.y, b.w, b.h); fitType('Step back into view', b.x + b.w / 2, b.y + b.h / 2, u * 11, b.w * .85, P.col); }
+  const msg = P.gone ? 'Left the game' : P.far ? net.away ? 'Stepped away' : net.quiet() ? 'Slow connection' : P.lost ? 'Out of view' : '' : S.input === 'body' && performance.now() / 1000 - P.track.seen > .8 ? 'Step back into view' : '';
+  if (msg && S.mode !== 'results') { g.fillStyle = '#2b0814a6'; g.fillRect(b.x, b.y, b.w, b.h); fitType(msg, b.x + b.w / 2, b.y + b.h / 2, u * 11, b.w * .85, P.col); }
   g.restore(); g.strokeStyle = P.col; g.lineWidth = u * 1.6; g.strokeRect(b.x + u * .8, b.y + u * .8, b.w - u * 1.6, b.h - u * 1.6);
 }
 function round() {
-  const c = cells(S.players.length); S.players.forEach((P, i) => { P.box = c[i]; if (!P.view) look(P); });
+  const c = cells(S.players.length); S.players.forEach((P, i) => { P.box = c[i]; if (!P.view && !P.far) look(P); });
   g.fillStyle = '#2b0814'; g.fillRect(0, 0, W, H); S.players.forEach(cell);
   const n = S.players.length, u = H / 100, left = S.mode === 'count' ? ROUND : Math.max(0, Math.ceil(ROUND - S.t)), hot = left <= 10;
   if (n === 3) {
     const x = W / 2, y = H / 2, r = [...S.players].sort((a, b) => b.score - a.score); g.fillStyle = '#e8304a'; g.fillRect(x, y, W / 2, H / 2); type(left, W * .75, y + u * 13, u * 18, hot ? '#ffd23f' : '#fff');
-    r.forEach((P, i) => { const yy = y + u * (28 + i * 8); type(NAME[P.i], x + W * .1, yy, u * 6, '#fff', 'left'); type(P.score, x + W * .4, yy, u * 6, '#fff', 'right'); });
+    r.forEach((P, i) => { const yy = y + u * (28 + i * 8); fitType(title(P), x + W * .08, yy, u * 6, W * .22, '#fff', 'left'); type(P.score, x + W * .4, yy, u * 6, '#fff', 'right'); });
   } else { const y = n === 4 ? H / 2 : u * 11, r = u * 9; oval(g, W / 2, y, r * 1.12, r * 1.12, '#fff'); oval(g, W / 2, y, r, r, hot ? '#e8304a' : '#2b0814'); type(left, W / 2, y + u * .4, u * 9.5); }
   if (S.mode === 'count') { g.fillStyle = '#2b081499'; g.fillRect(0, 0, W, H); const k = Math.ceil(S.wait) - 1; type(k > 0 ? k : 'Slice!', W / 2, H * .5, u * 34, '#ffd23f', 'center', .1); fitType('Slice fruit, avoid bombs', W / 2, H * .78, u * 7, W * .9, '#fff', 'center', .2); }
 }
 function results() {
-  g.fillStyle = '#e8304a'; g.fillRect(0, 0, W, H); const u = H / 100, r = S.rank, top = r[0].score, tie = r.length > 1 && r[1].score === top;
-  fitType(r.length === 1 ? `${top} points` : tie ? 'It’s a tie!' : `${NAME[r[0].i]} wins!`, W / 2, u * 13, u * 15, W * .9);
+  g.fillStyle = '#e8304a'; g.fillRect(0, 0, W, H); const u = H / 100, r = [...S.players].sort((a, b) => b.score - a.score), top = r[0].score, tie = r.length > 1 && r[1].score === top;
+  fitType(r.length === 1 ? `${top} points` : tie ? 'It’s a tie!' : `${title(r[0])} wins!`, W / 2, u * 13, u * 15, W * .9);
   fitType(S.record ? 'New high score' : `High score ${S.best}`, W / 2, u * 25, u * 5.5, W * .9, '#ffd23f');
   const grow = calm ? 1 : clamp(S.t / .8, 0, 1), x0 = W * .13, bw = W * .74;
   r.forEach((P, i) => { const y = u * (31 + i * 10.6), w = Math.max(W * .02, bw * (top ? P.score / top : 0) * (1 - (1 - grow) ** 3)); pill(x0, y, bw, u * 9.5, '#2b081455'); g.save(); g.beginPath(); g.roundRect ? g.roundRect(x0, y, bw, u * 9.5, u * 4.75) : g.rect(x0, y, bw, u * 9.5); g.clip(); g.fillStyle = P.col; g.fillRect(x0, y, w, u * 9.5); g.restore();
-    type(NAME[P.i], x0 + u * 4, y + u * 4.9, u * 5.5, '#fff', 'left', .22); type(`${P.score}`, x0 + bw - u * 4, y + u * 4.9, u * 6, '#fff', 'right', .22); type(`${P.cut} sliced, best combo ${P.top}`, W / 2, y + u * 4.9, u * 3.8, '#fff', 'center', .24); });
+    fitType(title(P), x0 + u * 4, y + u * 4.9, u * 5.5, bw * .27, '#fff', 'left', .22); type(`${P.score}`, x0 + bw - u * 4, y + u * 4.9, u * 6, '#fff', 'right', .22); type(`${P.cut} sliced, best combo ${P.top}`, W / 2, y + u * 4.9, u * 3.8, '#fff', 'center', .24); });
   if (S.input === 'body') fitType(S.upFor > 0 ? 'Hold it…' : 'Raise both hands to play again', W / 2, H * .765, u * 5, W * .9, '#fff');
 }
 let then = 0;
 function frame(ms) {
   requestAnimationFrame(frame);
   const dt = Math.min(.1, (ms - then) / 1000 || 0); then = ms;
-  pump(); step(Math.max(0, dt));
+  pump(); step(Math.max(0, dt)); chat(ms / 1000);
   if (S.mode === 'title') poster(ms / 1000); else if (S.mode === 'lobby') lobby(); else if (S.mode === 'results') results(); else round();
 }
 
+/* ---------- the other home ---------- */
+let sent = 0;
+const num = (v, a, b, d = 0) => Number.isFinite(v) ? clamp(v, a, b) : d, isSlot = v => Number.isInteger(v) && v >= 0 && v < 4;
+const cleanList = l => (Array.isArray(l) ? l : []).filter((o, i, a) => o && isSlot(o.slot) && a.findIndex(q => q?.slot === o.slot) === i).slice(0, 4).map(o => ({ slot: o.slot, name: tidy(o.name) || SHADE[o.slot], far: !!o.far }));
+const KEEP = { id: 1, t: 1, x0: 1, x1: 1, top: 1, spin: 1 };
+const cleanSched = l => (Array.isArray(l) ? l : []).slice(0, 300).filter(f => f && art[f.kind] && Object.keys(KEEP).every(k => Number.isFinite(f[k]))).map(f => ({ id: f.id, kind: f.kind, t: num(f.t, 0, ROUND), x0: num(f.x0, -1, 1), x1: num(f.x1, -1, 1), top: num(f.top, .1, .6), spin: num(f.spin, -6, 6) })).sort((a, b) => a.t - b.t);
+function chat(now) { // what the other phone needs to know, a dozen times a second
+  net.tick(ac); if (!net.live) return;
+  if (now - sent < (S.mode === 'lobby' || S.mode === 'results' ? .25 : .08)) return; sent = now;
+  if (S.mode === 'lobby' || S.mode === 'title') net.send({ k: 'roster', list: roster(), busy: naming, motion: S.input === 'motion', left: S.left });
+  else if (S.mode === 'results') net.send({ k: 'roster', list: [], busy: true });
+  else net.send({ k: 'live', t: S.t, mode: S.mode, p: S.players.filter(P => !P.far && P.view).map(P => { const q = P.box.w / P.box.h; return { slot: P.slot, name: title(P), score: P.score, combo: P.combo, cut: P.cut, top: P.top, rq: reach(P) * q, view: [P.view.x, P.view.y, P.view.h], lost: !!P.track && performance.now() / 1000 - P.track.seen > .8,
+    h: P.track ? P.track.hands.map(h => { if (!h) return null; const c = toCell(P, h.x, h.y); return [(c.u - .5) * q, c.v]; }) : [] }; }) });
+}
+const farOne = slot => S.players.find(P => P.far && P.slot === slot);
+function onMessage(m) {
+  if (m.k === 'roster') { farList = cleanList(m.list).slice(0, 3); farBusy = !!m.busy; farMotion = !!m.motion; if (net.role === 'guest') S.left = num(m.left, 0, 6, 6); }
+  else if (m.k === 'start' && net.role === 'guest') {
+    const list = cleanList(m.order).map(o => ({ ...o, far: !o.far })), sched = cleanSched(m.sched); if (!list.length || !sched.length) return;
+    snd.join(); setup(list); begin(Math.max(1, num(m.wait, 1, 12, 4) - net.rtt / 2), sched);
+  }
+  else if (m.k === 'again' && net.role === 'host') { if (S.mode !== 'lobby') again(); }
+  else if (m.k === 'lobby') { if (S.mode !== 'title' && S.mode !== 'lobby') toLobby(false); }
+  else if (m.k === 'pause') { if (['count', 'play'].includes(S.mode)) { S.paused = true; show(); $('mhead').textContent = 'Paused by the other home'; } }
+  else if (m.k === 'resume') { if (S.paused) { unpause(); if (naming) askNames(false); } }
+  else if (m.k === 'live') {
+    if (net.role === 'guest' && S.mode === 'play' && m.mode === 'play' && !S.paused) { const d = num(m.t, 0, ROUND) + net.rtt / 2 - S.t; if (Math.abs(d) > 2) S.t = Math.max(0, S.t + d); else if (Math.abs(d) > .12) S.t += clamp(d, -.01, .03); }
+    for (const o of Array.isArray(m.p) ? m.p.slice(0, 4) : []) {
+      const P = farOne(o?.slot); if (!P || !Array.isArray(o.view)) continue; const q = P.box.w / P.box.h;
+      P.name = tidy(o.name) || P.name; P.score = num(o.score, 0, 99999, P.score); P.combo = num(o.combo, 0, 999); P.cut = num(o.cut, 0, 999); P.top = num(o.top, 0, 999); P.rq = num(o.rq, .05, 2, .43); P.lost = !!o.lost;
+      P.view = { x: num(o.view[0], -5, 5, .9), y: num(o.view[1], -5, 5, .45), h: num(o.view[2], .05, 5, .5) };
+      P.hands = (Array.isArray(o.h) ? o.h : []).slice(0, 2).map((h, i) => { if (!Array.isArray(h)) return null; const c = { u: .5 + num(h[0], -9, 9) / q, v: num(h[1], -9, 9) }; (P.trail[i] ??= []).push({ ...c, t: S.t }); if (P.trail[i].length > 14) P.trail[i].shift(); return c; });
+    }
+  }
+  else if (m.k === 'cut') {
+    const P = farOne(m.slot); if (!P || !art[m.kind] || !['count', 'play'].includes(S.mode)) return;
+    P.done.add(m.id); P.live = P.live.filter(f => f.id !== m.id); P.score = num(m.score, 0, 99999, P.score); if (m.kind === 'bomb') P.flash = 1;
+    burst(P, m.kind, { u: .5 + num(m.x, -2, 2) * reach(P), v: num(m.v, -.5, 1.5, .5) }, num(m.ang, -9, 9), Math.round(num(m.pts, -99, 99)));
+  }
+  else if (m.k === 'final') for (const o of Array.isArray(m.p) ? m.p : []) { const P = farOne(o?.slot); if (P) { P.score = num(o.score, 0, 99999, P.score); P.cut = num(o.cut, 0, 999); P.top = num(o.top, 0, 999); } }
+}
+function farLeft() {
+  farList = []; farBusy = false; farMotion = false; S.hint = 'The other home left.';
+  for (const P of S.players) if (P.far) { P.gone = true; P.hands = []; }
+  if (['count', 'play', 'results'].includes(S.mode) && !S.players.some(P => !P.far)) toLobby(false), S.hint = 'The other home left.'; else show();
+}
+function netNote(t) { $('netnote').textContent = t; $('netnote').hidden = !t; }
+async function goOnline(role, code) {
+  wake(); if (!ac) { netNote('Sound couldn’t start on this browser. Try Chrome or Safari.'); return; }
+  const btns = ['create', 'join']; btns.forEach(i => $(i).disabled = true); netNote(role === 'host' ? 'Opening a room' : 'Finding the room');
+  try {
+    if (!stream) { try { if (!await openCam()) return; } catch (e) { stopCam(); throw new Error(camError(e)); } }
+    farList = []; farBusy = false;
+    if (!await net.open(role, code, stream.getVideoTracks()[0], ac)) return;
+    $('net').hidden = true; netNote(''); full(); awake(); S.input = trackerFailed ? 'motion' : 'body'; toLobby(false); loadTracker();
+    if (!net.hasMic) S.hint = 'No mic allowed, so they can’t hear you';
+  } catch (e) { if (S.mode === 'title') stopCam(); netNote(e.message); }
+  finally { btns.forEach(i => $(i).disabled = false); }
+}
+
 /* ---------- controls ---------- */
-const pause = () => { if (['count', 'play'].includes(S.mode)) { S.paused = true; show(); } };
+const pause = () => { if (['count', 'play'].includes(S.mode) && !S.paused) { S.paused = true; net.send({ k: 'pause' }); show(); } };
+function unpause() { S.paused = false; prev = null; for (const P of S.players) P.trail = []; show(); }
 $('start').onclick = start;
-$('touch').onclick = () => { wake(); full(); awake(); S.input = 'touch'; note(''); toLobby(); };
+$('touch').onclick = () => { wake(); full(); awake(); net.leave(); S.input = 'touch'; note(''); toLobby(); };
 $('pick').onclick = e => { const b = e.target.closest('[data-n]'); if (b) { S.n = +b.dataset.n; show(); $('pick').querySelector(`[data-n="${S.n}"]`).focus(); } };
-$('begin').onclick = () => { wake(); full(); prev = null; setup(S.n); begin(S.input === 'motion' ? 9.99 : 3.99); };
+$('begin').onclick = () => { wake(); full(); prev = null; if (net.role) { S.ready = !S.ready; show(); return; } S.ready = true; const l = roster(); S.ready = false; launch(l); };
 $('mode').onclick = () => { wake(); if (S.input === 'body') S.input = 'motion'; else if (!trackerFailed) { S.input = 'body'; loadTracker(); } else { S.hint = 'Hand tracking doesn’t run on this phone.'; return; } toLobby(); };
 $('flip').onclick = async () => { wake(); $('flip').disabled = true; S.facing = S.facing === 'user' ? 'environment' : 'user'; try { await openCam(); if (S.mode === 'lobby') toLobby(); } catch (e) { exit(camError(e)); } $('flip').disabled = false; };
 $('home').onclick = $('quit').onclick = () => exit();
+for (const b of document.querySelectorAll('.named')) b.onclick = () => askNames(true);
+$('named').onclick = () => askNames(false);
+$('unname').onclick = () => { names = ['', '', '', '']; try { localStorage.removeItem('slice-names'); } catch {} askNames(true); };
+for (const b of document.querySelectorAll('.voice')) b.onclick = () => { wake(); net.mute(!net.muted); show(); };
+$('online').onclick = () => {
+  if (window.claude || /claude/.test(location.host)) { note('Online rooms can’t run inside Claude. Open the GitHub link instead: ' + GIT); return; }
+  note(''); netNote(''); $('net').hidden = false; const c = net.clean((location.hash.match(/^#room-(\w+)/) || [])[1] || ''); if (c && !$('code').value) $('code').value = c;
+};
+$('netback').onclick = () => { net.leave(); stopCam(); $('net').hidden = true; };
+$('create').onclick = () => goOnline('host');
+$('joinform').onsubmit = e => { e.preventDefault(); $('code').blur(); const c = net.clean($('code').value); $('code').value = c; c.length === 6 ? goOnline('guest', c) : netNote('The code has 6 letters and numbers.'); };
+$('invite').onclick = async () => {
+  const text = `Join my Slice Squad room. Code: ${net.code}`, url = location.href.split('#')[0] + '#room-' + net.code;
+  try { if (navigator.share) await navigator.share({ title: 'Slice Squad', text, url }); else { await navigator.clipboard.writeText(text + '\n' + url); $('invite').textContent = 'Copied'; setTimeout(() => $('invite').textContent = 'Invite', 1500); } } catch {}
+};
 $('pause').onclick = pause;
-$('resume').onclick = () => { wake(); full(); awake(); S.paused = false; prev = null; for (const P of S.players) P.trail = []; show(); };
-$('again').onclick = () => { wake(); begin(S.input === 'motion' ? 9.99 : 3.99); };
+$('resume').onclick = () => { wake(); full(); awake(); net.send({ k: 'resume' }); unpause(); };
+$('again').onclick = () => { wake(); again(); };
 $('fresh').onclick = () => { wake(); toLobby(); };
-addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === 'p') S.paused ? $('resume').click() : pause(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else { if (S.mode !== 'title') awake(); if (stream && cam.paused) cam.play().catch(() => {}); } });
+addEventListener('keydown', e => { if (naming || !$('net').hidden) return; if (e.key === 'Escape' || e.key === 'p') S.paused ? $('resume').click() : pause(); });
+document.addEventListener('visibilitychange', () => { if (net.live) net.send({ k: 'away', on: document.hidden }); if (document.hidden) pause(); else { if (farCam.srcObject && farCam.paused) farCam.play().catch(() => {}); if (S.mode !== 'title') awake(); if (stream && cam.paused) cam.play().catch(() => {}); } });
 const fingers = new Map;
 const at = e => ({ x: e.clientX / innerWidth * W, y: e.clientY / innerHeight * H });
 cv.addEventListener('pointerdown', e => { if (S.input !== 'touch' || S.mode !== 'play') return; const p = at(e), P = S.players.find(P => p.x >= P.box.x && p.x < P.box.x + P.box.w && p.y >= P.box.y && p.y < P.box.y + P.box.h); if (P) fingers.set(e.pointerId, { P, x: p.x, y: p.y, t: e.timeStamp }); });
 addEventListener('pointermove', e => { const f = fingers.get(e.pointerId); if (!f || S.mode !== 'play' || S.paused || f.P !== S.players[f.P.i]) return; const p = at(e), b = f.P.box, c = q => ({ u: (q.x - b.x) / b.w, v: (q.y - b.y) / b.h }); swipe(f.P, c(f), c(p), (e.timeStamp - f.t) / 1000, e.pointerId % 10); Object.assign(f, p, { t: e.timeStamp }); });
 for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => fingers.delete(e.pointerId));
 try { document.fonts.load('40px "Lilita One"').catch(() => {}); } catch {}
-window.sliceSquad = { S, step, onPoses, setup, begin, toLobby, place, info: () => ({ trackerReady, trackerFailed, loadPct, tracks: S.tracks.length }) };
+if (/^#room-\w/.test(location.hash)) $('online').click();
+window.sliceSquad = { S, step, onPoses, setup, begin, launch, toLobby, place, net, info: () => ({ trackerReady, trackerFailed, loadPct, tracks: S.tracks.length }) };
 fit(); show(); requestAnimationFrame(frame);
 }
 </script>

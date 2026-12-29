@@ -20,6 +20,20 @@ async function run(px, w, h) {
   });
   try { return await out.data(); } finally { out.dispose(); }
 }
+// Average clothing colour at chest and waist, used to tell players apart when they cross.
+function clothes(px, w, h, a, b, c, d) {
+  const out = [];
+  for (const v of [.3, .75]) {
+    let n = 0; const s = [0, 0, 0];
+    for (let i = 2; i <= 8; i++) for (let j = -2; j <= 2; j++) {
+      const t = i / 10, q = v + j * .06, x1 = a[0] + (c[0] - a[0]) * q, y1 = a[1] + (c[1] - a[1]) * q, x2 = b[0] + (d[0] - b[0]) * q, y2 = b[1] + (d[1] - b[1]) * q;
+      const x = Math.round((x1 + (x2 - x1) * t) * w), y = Math.round((y1 + (y2 - y1) * t) * h);
+      if (x < 0 || y < 0 || x >= w || y >= h) continue; const o = (y * w + x) * 4; s[0] += px[o]; s[1] += px[o + 1]; s[2] += px[o + 2]; n++;
+    }
+    out.push(...(n ? s.map(v => v / n) : [128, 128, 128]));
+  }
+  return out;
+}
 async function init(base) {
   let got = 0;
   const step = n => { got += n; postMessage({ type: 'progress', bytes: got }); };
@@ -48,15 +62,16 @@ onmessage = async e => {
     const h = Math.max(128, Math.round(W * m.frame.height / m.frame.width / 32) * 32);
     if (c.width !== W || c.height !== h) { c.width = W; c.height = h; }
     g.drawImage(m.frame, 0, 0, W, h);
-    const d = await run(g.getImageData(0, 0, W, h).data, W, h), poses = [];
+    const px = g.getImageData(0, 0, W, h).data, d = await run(px, W, h), poses = [], looks = [];
     for (let p = 0; p < 6; p++) {
       const o = p * 56; if (d[o + 55] < .22) continue;
       const k = i => [d[o + i * 3 + 1], d[o + i * 3], d[o + i * 3 + 2]];
       // the hand sits a little past the wrist, in line with the forearm
       const hand = (el, wr) => { const a = k(el), b = k(wr); return a[2] > .15 ? [b[0] + (b[0] - a[0]) * .4, b[1] + (b[1] - a[1]) * .4, b[2]] : b; };
       poses.push([k(0), k(5), k(6), k(9), k(10), hand(7, 9), hand(8, 10), k(11), k(12)]);
+      looks.push(clothes(px, W, h, k(5), k(6), k(11), k(12)));
     }
-    postMessage({ type: 'poses', poses });
+    postMessage({ type: 'poses', poses, looks });
     // a phone that can't keep up gets a smaller picture
     if (++count > 10 && W > 256) { slow = performance.now() - t0 > 85 ? slow + 1 : 0; if (slow > 12) W = 256; }
   } catch (x) { postMessage({ type: 'error', error: String(x && x.message || x) }); }
