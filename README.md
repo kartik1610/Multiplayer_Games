@@ -25,7 +25,9 @@ Set names with **Player names**. People get them in the order they raise a hand,
 2. The other phone taps **Play online**, enters the code and taps **Join room**.
 3. Someone in each home raises a hand. Up to four players in total.
 
-Both homes see and hear each other. Each phone judges its own players, so a slow connection doesn't cost anyone a slice. Phones find each other through the public PeerJS service, then connect directly, or through a relay when a network blocks that. Some mobile networks block both.
+Both homes see and hear each other. Each phone judges its own players, so a slow connection doesn't cost anyone a slice. Phones find each other through the public PeerJS service, then connect directly, or through a relay when a network blocks that.
+
+If joining says the networks don't allow a direct call, add a TURN relay under **Play online > Relay settings**. Only one of the two phones needs it. The login is stored in that browser, never in this repository.
 
 Fruit is worth 10 points, a glowing mango 50, and a bomb costs 30. Quick slices in a row add combo points.
 

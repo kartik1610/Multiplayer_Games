@@ -71,17 +71,25 @@ video{opacity:0;pointer-events:none;width:2px;height:2px}
 #names label{display:grid;gap:4px}
 #net form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
 #code{text-transform:uppercase;letter-spacing:.12em}
-#netnote{color:var(--sun)}
+#netnote,#relaynote{color:var(--sun)}
+#net #relay{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+#net #relay[hidden]{display:none}
 </style>
 <section id="names" class="screen panel" hidden><div><h2>Player names</h2><p>People get these names in the order they raise a hand.</p><div class="list"></div><div class="row"><button class="go" id="named">Done</button><button id="unname">Clear names</button></div></div></section>
 <section id="net" class="screen panel" hidden><div><h2>Play with another home</h2><p>One home creates a room and shares the code. Up to four players in total.</p>
 <div class="row"><button class="go" id="create">Create room</button></div>
 <form id="joinform"><input id="code" aria-label="Room code" placeholder="Room code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="join">Join room</button></form>
 <p id="netnote" role="status" hidden></p><p>The other home sees your camera and hears your mic while you’re in the room. Only share the code with people you know.</p>
-<div class="row"><button id="netback">Back</button></div></div></section>
+<div class="row"><button id="netback">Back</button><button id="relayopen" aria-expanded="false">Relay settings</button></div>
+<form id="relay" hidden><p>If two networks block a direct call, a relay carries it. Only one of the two phones needs this. The login stays in this browser.</p>
+<label for="rserver">Server address</label><input id="rserver" placeholder="relay.example.com:3478" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="url">
+<label for="ruser">Username</label><input id="ruser" autocomplete="off" autocapitalize="none" spellcheck="false">
+<label for="rpass">Password</label><input id="rpass" type="password" autocomplete="off">
+<p id="relaynote" role="status" hidden></p>
+<div class="row"><button class="go" id="rsave">Test and save</button><button type="button" id="rclear">Remove relay</button></div></form></div></section>
 <div id="turn" class="screen" hidden><h2>Turn your phone sideways</h2><p>The game needs a wide view to fit everyone.</p></div>
 
-<script src="online/room.js?v=3"></script>
+<script src="online/room.js?v=4"></script>
 <script>
 {
 const $ = i => document.getElementById(i), cv = $('stage'), g = cv.getContext('2d'), cam = $('cam');
@@ -690,6 +698,19 @@ $('online').onclick = () => {
   if (window.claude || /claude/.test(location.host)) { note('Online rooms can’t run inside Claude. Open the GitHub link instead: ' + GIT); return; }
   note(''); netNote(''); $('net').hidden = false; const c = net.clean((location.hash.match(/^#room-(\w+)/) || [])[1] || ''); if (c && !$('code').value) $('code').value = c;
 };
+const relaySay = t => { $('relaynote').textContent = t; $('relaynote').hidden = !t; };
+const relayMark = () => { $('relayopen').textContent = sliceRelay.get() ? 'Relay is on' : 'Relay settings'; $('rclear').hidden = !sliceRelay.get(); };
+$('relayopen').onclick = () => { const f = $('relay'), v = sliceRelay.get(); f.hidden = !f.hidden; $('relayopen').setAttribute('aria-expanded', !f.hidden); relaySay(''); if (!f.hidden) { if (v) { $('rserver').value = v.urls[0].replace(/^turn:|\?.*$/g, ''); $('ruser').value = v.username; } f.scrollIntoView({ block: 'start' }); } };
+$('relay').onsubmit = async e => {
+  e.preventDefault(); const old = sliceRelay.get(), v = sliceRelay.read($('rserver').value, $('ruser').value, $('rpass').value || old?.credential || '');
+  if (!v) { relaySay('Fill in all three boxes. The server looks like relay.example.com:3478.'); return; }
+  $('rsave').disabled = true; relaySay('Testing the relay, up to 12 seconds');
+  const ok = await sliceRelay.test(v); $('rsave').disabled = false;
+  if (!ok) { relaySay('The relay didn’t answer. Check the address, username and password. Nothing was changed.'); return; }
+  $('rpass').value = ''; relaySay(sliceRelay.save(v) ? 'The relay works and is saved. Now create or join a room.' : 'The relay works, but this browser won’t save it. Turn off private browsing and try again.'); relayMark();
+};
+$('rclear').onclick = () => { sliceRelay.save(null); for (const i of ['rserver', 'ruser', 'rpass']) $(i).value = ''; relaySay('Relay removed.'); relayMark(); };
+relayMark();
 $('netback').onclick = () => { net.leave(); stopCam(); $('net').hidden = true; };
 $('create').onclick = () => goOnline('host');
 $('joinform').onsubmit = e => { e.preventDefault(); $('code').blur(); const c = net.clean($('code').value); $('code').value = c; c.length === 6 ? goOnline('guest', c) : netNote('The code has 6 letters and numbers.'); };

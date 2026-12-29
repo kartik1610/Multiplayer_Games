@@ -2,6 +2,30 @@
    Video and voice travel straight between the phones (WebRTC, encrypted), or through a relay when a network blocks that. */
 // Ways for two phones to find a path to each other. The relays are PeerJS's shared public ones.
 const ROUTES = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }, { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478', 'turn:eu-0.turn.peerjs.com:3478?transport=tcp', 'turn:us-0.turn.peerjs.com:3478?transport=tcp'], username: 'peerjs', credential: 'peerjsp' }];
+// A relay of the player's own, typed in on one phone and kept only in that browser.
+const sliceRelay = {
+  get() { try { const v = JSON.parse(localStorage.getItem('slice-relay')); return v && Array.isArray(v.urls) && v.username ? v : null; } catch { return null; } },
+  save(v) { try { v ? localStorage.setItem('slice-relay', JSON.stringify(v)) : localStorage.removeItem('slice-relay'); return true; } catch { return false; } },
+  read(server, username, credential) { // takes "host", "host:3478", "turn:host:3478?transport=udp", or several with commas
+    const urls = [];
+    for (const raw of String(server).split(/[\s,]+/).filter(Boolean)) {
+      const m = raw.match(/^(?:(turns?):)?(?:\/\/)?([a-z0-9.-]+)(?::(\d{1,5}))?(\?transport=(?:udp|tcp))?$/i); if (!m || !m[2].includes('.') || +m[3] > 65535) return null;
+      const kind = (m[1] || 'turn').toLowerCase(), at = `${kind}:${m[2]}:${m[3] || (kind === 'turns' ? 443 : 3478)}`;
+      for (const u of m[4] ? [at + m[4].toLowerCase()] : kind === 'turns' ? [at + '?transport=tcp'] : [at + '?transport=udp', at + '?transport=tcp']) if (!urls.includes(u)) urls.push(u);
+    }
+    return urls.length && username.trim() && credential.trim() ? { urls: urls.slice(0, 6), username: username.trim(), credential: credential.trim() } : null;
+  },
+  test(v) { // resolves true only if the relay really hands out an address
+    return new Promise(done => {
+      let pc, t; const end = ok => { clearTimeout(t); try { pc?.close(); } catch {} done(ok); };
+      try {
+        pc = new RTCPeerConnection({ iceServers: [v], iceTransportPolicy: 'relay' }); t = setTimeout(() => end(false), 12000);
+        pc.onicecandidate = e => { if (e.candidate ? / typ relay /.test(e.candidate.candidate) : false) end(true); };
+        pc.createDataChannel('x'); pc.createOffer().then(o => pc.setLocalDescription(o)).catch(() => end(false));
+      } catch { end(false); }
+    });
+  }
+};
 function sliceRoom(on) { // on: { message, joined, left, trouble, status, farStream }
   const PRE = 'slicesquad-v1-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const net = { role: null, code: '', live: false, rtt: .1, heard: 0, away: false, muted: false, hasMic: false };
@@ -71,7 +95,7 @@ function sliceRoom(on) { // on: { message, joined, left, trouble, status, farStr
     beat = setInterval(() => { if (!net.live) return; net.send({ k: 'ping', a: now() }); if (now() - net.heard > (net.away ? 90 : 10)) gone(conn, id); }, 1000);
     return true;
   };
-  const options = () => ({ config: { iceServers: ROUTES }, ...self.slicePeerOptions });
+  const options = () => { const o = self.slicePeerOptions || {}, own = sliceRelay.get(); return { ...o, config: { iceServers: own ? [own, ROUTES[0]] : ROUTES, ...o.config } }; };
   // If the line to the connection service drops (switching apps does that), pick it up again under the same code.
   const revive = p => { try { if (p && !p.destroyed && p.disconnected) p.reconnect(); } catch {} };
   const keepAlive = (p, id) => p.on('disconnected', () => setTimeout(() => { if (id === run && p === peer && !document.hidden) revive(p); }, 1500));
@@ -106,9 +130,9 @@ function sliceRoom(on) { // on: { message, joined, left, trouble, status, farStr
       bail = ok; const began = now(), paths = new Set; let blocked = 0, over = false, turn = 0, service = false, trying;
       const fail = m => { if (over) return; over = true; clearTimeout(trying); if (id === run) { bail = null; net.leave(); } no(new Error(m)); };
       const why = () => !service ? 'Couldn’t reach the connection service. Check the internet on this phone and try again.'
-        : blocked ? `Found the room, but the network blocked the call. Put both phones on Wi-Fi and try again. (Direct path: ${paths.has('srflx') ? 'yes' : 'no'}, relay: ${paths.has('relay') ? 'yes' : 'no'})`
+        : blocked ? `Found the room, but these two networks don’t allow a direct call. Add a relay on either phone under Relay settings, then create a new room. (Direct path: ${paths.has('srflx') ? 'yes' : 'no'}, relay on this phone: ${paths.has('relay') ? 'yes' : 'no'})`
         : 'No open room has that code. Check it, and make sure the game is open on the other phone’s screen.';
-      const again = () => { clearTimeout(trying); if (over || id !== run || net.live) return; if (now() - began > (self.sliceWait || 60) || blocked > 2) return fail(why()); trying = setTimeout(dial, service ? 1500 : 2500); };
+      const again = () => { clearTimeout(trying); if (over || id !== run || net.live) return; if (now() - began > (self.sliceWait || 60) || blocked > 1) return fail(why()); trying = setTimeout(dial, service ? 1500 : 2500); };
       function dial() {
         clearTimeout(trying); if (over || id !== run || net.live) return; const me = ++turn;
         if (conn) unlink(conn);
@@ -120,7 +144,7 @@ function sliceRoom(on) { // on: { message, joined, left, trouble, status, farStr
         const dead = () => { if (me !== turn || over || net.live) return; turn++; if (found()) blocked++; on.status(found() ? 'Found the room. Trying another way through the network' : 'Looking for the room. Keep the game open on the other phone'); again(); };
         c.on('open', () => { if (over || id !== run) return; over = true; clearTimeout(trying); hear(peer.call(PRE + net.code, mine()), ac); ok(); });
         c.on('error', dead); c.on('close', dead); dial.dead = dead;
-        trying = setTimeout(() => { if (!found()) return dead(); on.status('Found the room. Connecting the two phones'); trying = setTimeout(dead, 14000); }, 7000);
+        trying = setTimeout(() => { if (!found()) return dead(); on.status('Found the room. Connecting the two phones'); trying = setTimeout(dead, 18000); }, 7000);
       }
       function join() {
         const p = peer = new Peer(options()); keepAlive(p, id);
