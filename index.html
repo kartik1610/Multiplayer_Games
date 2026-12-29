@@ -81,7 +81,7 @@ video{opacity:0;pointer-events:none;width:2px;height:2px}
 <div class="row"><button id="netback">Back</button></div></div></section>
 <div id="turn" class="screen" hidden><h2>Turn your phone sideways</h2><p>The game needs a wide view to fit everyone.</p></div>
 
-<script src="online/room.js"></script>
+<script src="online/room.js?v=2"></script>
 <script>
 {
 const $ = i => document.getElementById(i), cv = $('stage'), g = cv.getContext('2d'), cam = $('cam');
@@ -248,7 +248,7 @@ function loadTracker() {
   if (worker || trackerFailed) return;
   try {
     const base = new URL('tracker/', location.href).href;
-    worker = new Worker(base + 'worker.js');
+    worker = new Worker(base + 'worker.js?v=2');
     const stall = () => { clearTimeout(loadTimer); loadTimer = setTimeout(giveUp, 45000); };
     worker.onerror = giveUp;
     worker.onmessage = ({ data: m }) => {
@@ -259,7 +259,7 @@ function loadTracker() {
       else if (m.type === 'poses') {
         busy = false; errors = 0; const now = performance.now();
         if (lastPose) S.fps = mix(S.fps || 15, 1000 / Math.max(1, now - lastPose), .1);
-        lastPose = now; if (S.input === 'body' && stream) onPoses(m.poses.map((p, i) => Object.assign(p, { sig: m.looks[i] })), now / 1000, (cam.videoWidth || 16) / (cam.videoHeight || 9));
+        lastPose = now; if (S.input === 'body' && stream) onPoses(m.poses.map((p, i) => Object.assign(p, { sig: m.looks?.[i] })), now / 1000, (cam.videoWidth || 16) / (cam.videoHeight || 9));
       }
     };
     stall(); worker.postMessage({ type: 'init', base });
