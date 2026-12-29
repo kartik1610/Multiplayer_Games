@@ -7,7 +7,7 @@ function streetSprint(kit) { // kit: { g, type, fitType, oval, stamp, mix, clamp
   R.reset = P => Object.assign(P, { d: 0, v: 0, fin: 0, meter: 0, turbo: 0, phase: Math.random() * 6, leg: osc(), arm: osc(), handsUp: 0, knees: true, puffs: [], side: 0, steps: 0 });
 
   /* ---- reading the body ---- */
-  R.beat = (o, now) => { const dt = now - o.at; if (dt > .11 && dt < 1.4) o.rate = o.rate ? mix(o.rate, 1 / dt, .4) : Math.min(2, 1 / dt); o.at = now; };
+  R.beat = (o, now) => { const dt = now - o.at; if (dt < .05) return; if (dt < 1.4) { const f = 1 / Math.max(.12, dt); o.rate = o.rate ? mix(o.rate, f, .4) : Math.min(2, f); } o.at = now; };
   function swing(o, v, th, now) { // one beat each time the value turns round by more than th
     if (o.ext == null) { o.ext = v; return false; }
     if (o.dir >= 0 && v > o.ext || o.dir <= 0 && v < o.ext) { if (!o.dir && Math.abs(v - o.ext) > th) o.dir = Math.sign(v - o.ext); if (o.dir) o.ext = v; return false; }
