@@ -1,9 +1,11 @@
 /* Two phones, one round. Each phone judges its own players, so a slow line never costs anyone a slice.
    Video and voice travel straight between the phones (WebRTC, encrypted), or through a relay when a network blocks that. */
-function sliceRoom(on) { // on: { message, joined, left, trouble, farStream }
+// Ways for two phones to find a path to each other. The relays are PeerJS's shared public ones.
+const ROUTES = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }, { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478', 'turn:eu-0.turn.peerjs.com:3478?transport=tcp', 'turn:us-0.turn.peerjs.com:3478?transport=tcp'], username: 'peerjs', credential: 'peerjsp' }];
+function sliceRoom(on) { // on: { message, joined, left, trouble, status, farStream }
   const PRE = 'slicesquad-v1-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const net = { role: null, code: '', live: false, rtt: .1, heard: 0, away: false, muted: false, hasMic: false };
-  let peer, conn, call, mic, micRaw, gain, ears, wave, cam, beat, wait, run = 0, quietAt = 0;
+  let peer, conn, call, mic, micRaw, gain, ears, wave, cam, beat, wait, run = 0, quietAt = 0, hiddenAt = 0, bail = null;
   const now = () => performance.now() / 1000;
   const newCode = () => [...crypto.getRandomValues(new Uint32Array(6))].map(n => ABC[n % ABC.length]).join('');
   net.clean = s => String(s).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
@@ -54,50 +56,97 @@ function sliceRoom(on) { // on: { message, joined, left, trouble, farStream }
     c.on('close', () => gone(c, id)); c.on('error', () => gone(c, id));
   }
   function gone(c, id) {
-    if (id !== run || conn !== c) return; const was = net.live;
-    conn = null; net.live = false; net.away = false; try { c.close(); } catch {} try { call?.close(); } catch {} call = null; ears = null;
-    if (net.role === 'guest') net.leave();
-    on.farStream(null);
-    was ? on.left() : net.role !== 'host' && on.trouble('The two phones couldn’t connect. Some mobile networks block this, so try Wi-Fi on both.');
+    if (id !== run || conn !== c || !net.live) return; // before the first hello, the guest's own retry loop is in charge
+    unlink(c); if (net.role === 'guest') net.leave();
+    on.left();
   }
+  function unlink(c) { conn = null; net.live = false; net.away = false; try { c.close(); } catch {} try { call?.close(); } catch {} call = null; ears = null; on.farStream(null); }
   net.open = async (role, code, camTrack, ac) => {
     net.leave(); const id = ++run; net.role = role; net.code = code || newCode(); cam = camTrack;
     try { await lib(); } catch { net.leave(); throw new Error('Online play couldn’t load. Check the internet and try again.'); }
     await voice(ac); if (id !== run) { drop(); return false; }
-    await new Promise((ok, no) => {
-      const opts = self.slicePeerOptions || {}, fail = m => { clearTimeout(wait); if (id === run) net.leave(); no(new Error(m)); };
-      const slow = () => { clearTimeout(wait); wait = setTimeout(() => { if (id === run && !net.live) fail(role === 'host' ? 'The room couldn’t be opened. Check the internet and try again.' : 'The two phones couldn’t connect. Some mobile networks block this, so try Wi-Fi on both.'); }, 25000); };
-      const make = () => {
-        const p = peer = role === 'host' ? new Peer(PRE + net.code, opts) : new Peer(opts); slow();
-        p.on('open', () => {
-          if (id !== run) return p.destroy();
-          if (role === 'host') { clearTimeout(wait); ok(); return; }
-          if (conn) return;
-          link(p.connect(PRE + net.code, { reliable: true, serialization: 'json' }), id);
-          conn.on('open', () => { hear(p.call(PRE + net.code, mine()), ac); ok(); });
-        });
-        p.on('connection', c => { if (id !== run) return; if (conn) { c.on('open', () => { c.send({ k: 'full' }); setTimeout(() => c.close(), 500); }); return; } link(c, id); });
-        p.on('call', c => { if (id !== run || !conn || c.peer !== conn.peer) return c.close(); c.answer(mine()); hear(c, ac); });
-        p.on('disconnected', () => { if (id === run && !p.destroyed) setTimeout(() => { try { if (id === run && !p.destroyed && p.disconnected) p.reconnect(); } catch {} }, 2000); });
-        p.on('error', e => {
-          if (id !== run) return;
-          if (e.type === 'unavailable-id' && role === 'host' && !net.live) { p.destroy(); net.code = newCode(); make(); }
-          else if (e.type === 'peer-unavailable') fail('No room has that code. Check it, and make sure the other phone still shows it.');
-          else if (e.type === 'browser-incompatible') fail('This browser can’t make video calls. Try Chrome or Safari.');
-          else if (!net.live && role === 'guest') fail('Couldn’t reach the room. Check the internet and try again.');
-        });
-      };
-      make();
-    });
+    if (role === 'host') await host(id, ac); else await guest(id, ac);
     if (id !== run) return false;
     clearInterval(beat);
     beat = setInterval(() => { if (!net.live) return; net.send({ k: 'ping', a: now() }); if (now() - net.heard > (net.away ? 90 : 10)) gone(conn, id); }, 1000);
     return true;
   };
+  const options = () => ({ config: { iceServers: ROUTES }, ...self.slicePeerOptions });
+  // If the line to the connection service drops (switching apps does that), pick it up again under the same code.
+  const revive = p => { try { if (p && !p.destroyed && p.disconnected) p.reconnect(); } catch {} };
+  const keepAlive = (p, id) => p.on('disconnected', () => setTimeout(() => { if (id === run && p === peer && !document.hidden) revive(p); }, 1500));
+  function host(id, ac) {
+    return new Promise((ok, no) => {
+      bail = ok; let opened = false, tries = 0;
+      const fail = () => { if (id !== run) return; bail = null; net.leave(); no(new Error('The room couldn’t be opened. Check the internet and try again.')); };
+      clearTimeout(wait); wait = setTimeout(() => { if (!opened) fail(); }, 25000);
+      const make = () => {
+        const p = peer = new Peer(PRE + net.code, options()); keepAlive(p, id);
+        p.on('open', () => { if (id !== run) return p.destroy(); clearTimeout(wait); opened = true; ok(); });
+        p.on('connection', c => {
+          if (id !== run) return;
+          if (conn && net.live && c.peer !== conn.peer) { c.on('open', () => { c.send({ k: 'full' }); setTimeout(() => c.close(), 500); }); return; }
+          if (conn) unlink(conn); // an unfinished or older try from the same phone
+          link(c, id);
+        });
+        p.on('call', c => { if (id !== run || !conn || c.peer !== conn.peer) return c.close(); c.answer(mine()); hear(c, ac); });
+        p.on('error', e => {
+          if (id !== run || p !== peer) return;
+          if (!opened && e.type === 'unavailable-id') { p.destroy(); net.code = newCode(); make(); }
+          else if (!opened && ++tries < 4) { p.destroy(); setTimeout(() => { if (id === run && !opened) make(); }, 1500); }
+          else if (!opened) fail();
+          else setTimeout(() => { if (id === run && p === peer && !document.hidden) revive(p); }, 3000);
+        });
+      };
+      make();
+    });
+  }
+  function guest(id, ac) {
+    return new Promise((ok, no) => {
+      bail = ok; const began = now(), paths = new Set; let blocked = 0, over = false, turn = 0, service = false, trying;
+      const fail = m => { if (over) return; over = true; clearTimeout(trying); if (id === run) { bail = null; net.leave(); } no(new Error(m)); };
+      const why = () => !service ? 'Couldn’t reach the connection service. Check the internet on this phone and try again.'
+        : blocked ? `Found the room, but the network blocked the call. Put both phones on Wi-Fi and try again. (Direct path: ${paths.has('srflx') ? 'yes' : 'no'}, relay: ${paths.has('relay') ? 'yes' : 'no'})`
+        : 'No open room has that code. Check it, and make sure the game is open on the other phone’s screen.';
+      const again = () => { clearTimeout(trying); if (over || id !== run || net.live) return; if (now() - began > (self.sliceWait || 60) || blocked > 2) return fail(why()); trying = setTimeout(dial, service ? 1500 : 2500); };
+      function dial() {
+        clearTimeout(trying); if (over || id !== run || net.live) return; const me = ++turn;
+        if (conn) unlink(conn);
+        if (!peer || peer.destroyed) { join(); return; }
+        if (peer.disconnected) { revive(peer); trying = setTimeout(dial, 2500); return; }
+        const c = peer.connect(PRE + net.code, { reliable: true, serialization: 'json' }); if (!c) return again();
+        link(c, id); const pc = c.peerConnection, found = () => !!pc?.remoteDescription;
+        pc?.addEventListener('icecandidate', e => { if (e.candidate?.type) paths.add(e.candidate.type); });
+        const dead = () => { if (me !== turn || over || net.live) return; turn++; if (found()) blocked++; on.status(found() ? 'Found the room. Trying another way through the network' : 'Looking for the room. Keep the game open on the other phone'); again(); };
+        c.on('open', () => { if (over || id !== run) return; over = true; clearTimeout(trying); hear(peer.call(PRE + net.code, mine()), ac); ok(); });
+        c.on('error', dead); c.on('close', dead); dial.dead = dead;
+        trying = setTimeout(() => { if (!found()) return dead(); on.status('Found the room. Connecting the two phones'); trying = setTimeout(dead, 14000); }, 7000);
+      }
+      function join() {
+        const p = peer = new Peer(options()); keepAlive(p, id);
+        p.on('open', () => { if (id !== run) return p.destroy(); if (!service) { service = true; dial(); } });
+        p.on('error', e => {
+          if (id !== run || p !== peer || over) return;
+          if (e.type === 'browser-incompatible') fail('This browser can’t make video calls. Try Chrome or Safari.');
+          else if (e.type === 'peer-unavailable') dial.dead?.();
+          else if (!service) { p.destroy(); again(); }
+        });
+        clearTimeout(trying); trying = setTimeout(() => { if (!service) { p.destroy(); again(); } }, 12000);
+      }
+      join();
+    });
+  }
+  // Back from another app: a phone may show its line as open when it is dead, so make a fresh one.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { hiddenAt = now(); return; }
+    const p = peer; if (!p || p.destroyed || !net.role) return; net.heard = now();
+    if (now() - hiddenAt > 3 && p.open && !net.live) { try { p.disconnect(); } catch {} } setTimeout(() => revive(p), 200);
+  });
+  addEventListener('online', () => setTimeout(() => revive(peer), 500));
   function drop() { micRaw?.getTracks().forEach(t => t.stop()); micRaw = mic = gain = null; net.want = undefined; net.hasMic = false; }
   net.leave = () => {
     if (net.live) net.send({ k: 'bye' });
-    run++; clearInterval(beat); clearTimeout(wait); const p = peer, c = call; peer = conn = call = ears = null; net.live = false; net.away = false; net.role = null; net.code = '';
+    run++; bail?.(); bail = null; clearInterval(beat); clearTimeout(wait); const p = peer, c = call; peer = conn = call = ears = null; net.live = false; net.away = false; net.role = null; net.code = '';
     drop(); setTimeout(() => { try { c?.close(); } catch {} try { p?.destroy(); } catch {} }, 150); on.farStream(null);
   };
   net.quiet = () => net.live && now() - net.heard > 2.5;

@@ -81,7 +81,7 @@ video{opacity:0;pointer-events:none;width:2px;height:2px}
 <div class="row"><button id="netback">Back</button></div></div></section>
 <div id="turn" class="screen" hidden><h2>Turn your phone sideways</h2><p>The game needs a wide view to fit everyone.</p></div>
 
-<script src="online/room.js?v=2"></script>
+<script src="online/room.js?v=3"></script>
 <script>
 {
 const $ = i => document.getElementById(i), cv = $('stage'), g = cv.getContext('2d'), cam = $('cam');
@@ -110,6 +110,7 @@ let farList = [], farBusy = false, farMotion = false;
 const net = sliceRoom({
   message: m => onMessage(m), joined: () => { snd.join(); S.hint = ''; if (S.mode !== 'lobby' && S.mode !== 'title') toLobby(false); show(); }, left: () => farLeft(),
   trouble: t => { if (S.mode !== 'title') { exit(); $('net').hidden = false; } netNote(t); },
+  status: t => netNote(t),
   farStream: st => { const v = $('far'); v.srcObject = st; if (st) v.play().catch(() => addEventListener('pointerdown', () => v.play().catch(() => {}), { once: true })); }
 });
 let W = 1, H = 1, stream = null, worker = null, trackerReady = false, busy = false, busyAt = 0, lastFrame = -1, lastPose = 0, ids = 1, camRun = 0, errors = 0;
@@ -214,10 +215,16 @@ async function openCam() {
   stream = s; const tr = s.getVideoTracks()[0];
   try { const z = tr.getCapabilities?.().zoom; if (z && z.min < 1) await tr.applyConstraints({ advanced: [{ zoom: z.min }] }); } catch {}
   if (run !== camRun) return false;
-  tr.onended = () => { exit('The camera stopped. Tap Start camera to carry on.'); };
+  tr.onended = () => camLost(run);
   net.setCamera(tr);
   cam.srcObject = s; try { await cam.play(); } catch (e) { if (run === camRun && cam.paused) throw e; }
   return run === camRun;
+}
+// Some phones shut the camera when you switch apps. Reopen it on return, so a room isn't lost by sharing its code.
+async function camLost(run) {
+  if (document.hidden) await new Promise(ok => document.addEventListener('visibilitychange', ok, { once: true }));
+  if (run !== camRun || S.mode === 'title') return;
+  try { await openCam(); } catch { exit('The camera stopped. Tap Start camera to carry on.'); }
 }
 function camError(e) {
   return e.name === 'NotFoundError' || e.name === 'OverconstrainedError' ? 'No camera was found on this device.'
@@ -543,7 +550,7 @@ function lobby() {
     if (S.input === 'motion') for (let i = 0; i < S.n; i++) { const x = W - (ox + w * (1 - i / S.n)), lw = w / S.n; g.fillStyle = COL[slotOf(i)] + '40'; g.fillRect(x, 0, lw - 2, H); type(myName(slotOf(i)), clamp(x + lw / 2, u * 12, W - u * 12), H * .5, u * 8, COL[slotOf(i)], 'center', .2); }
     else cells(S.n).forEach((c, i) => { g.fillStyle = COL[i] + '40'; g.fillRect(c.x + 2, c.y * .82 + 2, c.w - 4, c.h * .82 - 4); stamp(art[KINDS[i]].full, c.x + c.w / 2, c.y * .82 + c.h * .5, H * .08, 0); });
   }
-  if (net.role && !net.live) { head = net.role === 'host' ? `Room code ${net.code}` : 'Joining the room'; sub = net.role === 'host' ? 'Waiting for the other home to join' : ''; }
+  if (net.role && !net.live) { head = net.role === 'host' ? `Room code ${net.code}` : 'Joining the room'; sub = net.role === 'host' ? 'Keep this screen open while the other home joins' : ''; }
   if (net.live) {
     const me = mineIn().length;
     if (me && farList.length && !farBusy && !naming) head = `Starting in ${Math.max(1, Math.ceil(S.left))}`; else if (me) { head = 'Waiting for the other home'; sub = farBusy ? 'They’re not in the lobby yet' : 'They need to raise a hand'; }
