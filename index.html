@@ -103,7 +103,7 @@ video{opacity:0;pointer-events:none;width:2px;height:2px}
 <div id="turn" class="screen" hidden><h2>Turn your phone sideways</h2><p>The game needs a wide view to fit everyone.</p></div>
 
 <script src="online/room.js?v=5"></script>
-<script src="run.js?v=1"></script>
+<script src="run.js?v=2"></script>
 <script>
 {
 const $ = i => document.getElementById(i), cv = $('stage'), g = cv.getContext('2d'), cam = $('cam');
@@ -280,7 +280,7 @@ function loadTracker() {
   if (worker || trackerFailed) return;
   try {
     const base = new URL('tracker/', location.href).href;
-    worker = new Worker(base + 'worker.js?v=5');
+    worker = new Worker(base + 'worker.js?v=6');
     const stall = () => { clearTimeout(loadTimer); loadTimer = setTimeout(giveUp, 45000); };
     worker.onerror = giveUp;
     worker.onmessage = ({ data: m }) => {
@@ -403,8 +403,9 @@ function moveIn(P, u, v, r) { // share of moving pixels in a circle of the playe
 function lanePower(P, now) { // fast mode in the race: movement low in the lane is legs, high is arms
   const x0 = Math.floor(P.lane / S.lanes * MW), x1 = Math.floor((P.lane + 1) / S.lanes * MW), mid = Math.floor(MH * .55); let lo = 0, hi = 0;
   for (let y = 0; y < MH; y++) for (let x = x0; x < x1; x++) if (moving[y * MW + x]) y < mid ? hi++ : lo++;
-  const w = x1 - x0, set = (o, share, full) => { const want = share > .008 ? .5 + 2.7 * Math.min(1, share / full) : 0; o.rate = mix(o.rate, want, .25); o.at = now; };
-  set(P.leg, lo / (w * (MH - mid)), .1); set(P.arm, hi / (w * mid), .1); if (P.meter >= 1) sprint.boost(P);
+  // counted in pixels, not as a share of the lane, so two players in wide lanes run as easily as four
+  const set = (o, px, full) => { const want = px > 3 ? .9 + 3.8 * Math.min(1, px / full) : 0; o.rate = mix(o.rate, want, want > o.rate ? .45 : .14); o.at = now; };
+  set(P.leg, lo, 34); set(P.arm, hi, 28); if (P.meter >= 1) sprint.boost(P);
 }
 /* ---------- rounds ---------- */
 function toLobby(tell = true) { if (tell) net.send({ k: 'lobby' }); S.ready = false; S.mode = 'lobby'; S.paused = false; S.players = []; S.tracks = []; S.left = 6; S.hint = ''; S.slow = 0; $('begin').disabled = false; show(); }
