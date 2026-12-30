@@ -8,7 +8,7 @@ Three party games for one to four people, with a phone camera as the controller.
 
 - **Slice Squad**: slice flying fruit with your hands and dodge the bombs.
 - **Street Sprint**: run on the spot to race a runner who carries a car round the waist. Knees drive it, pumping your arms adds speed, and raising both hands with a full meter gives a turbo. 250 metres, and the race ends 30 seconds after the first finisher.
-- **Hole in the Wall**: ten walls slide at you, each with a pose cut out. Copy the pose and hold it to get through. Better matches and clean runs score more. With three or more people on one camera, only poses that need little elbow room come up.
+- **Hole in the Wall**: pick 5, 10, 15 or 20 walls. Each slides at you with a pose cut out, a little faster than the last, and the poses move from simple arms to legs, squats and leaning. Copy the pose and hold it to get through. Better matches and clean runs score more. With three or more people on one camera, only poses that need little elbow room come up.
 
 ## Run it
 

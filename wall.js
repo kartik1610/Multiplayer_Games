@@ -1,7 +1,7 @@
 /* Hole in the Wall: walls slide at you with a pose cut out of them. Copy the pose and you go through.
    Your body moves a painted player of fixed size, so tall, short, near and far people are all judged the same way. */
 function holeInWall(kit) { // kit: { g, type, fitType, oval, mix, clamp, COL, calm, paint (streetArt) }
-  const { type, fitType, oval, mix, clamp, COL, calm, paint: A } = kit; let { g } = kit; const TAU = Math.PI * 2, RAD = Math.PI / 180, W = { COUNT: 10, PASS: .62 };
+  const { type, fitType, oval, mix, clamp, COL, calm, paint: A } = kit; let { g } = kit; const TAU = Math.PI * 2, RAD = Math.PI / 180, W = { COUNTS: [5, 10, 15, 20], PASS: .62 };
 
   /* ---- the body: everything is measured in player heights, y runs down, the floor is 0 ---- */
   const LEN = { torso: .3, sh: .105, hip: .06, up: .155, fore: .155, thigh: .19, shin: .18, foot: .06, head: .158 };
@@ -11,26 +11,42 @@ function holeInWall(kit) { // kit: { g, type, fitType, oval, mix, clamp, COL, ca
   const IDLE = make({ l: [10, 6], r: [10, 6] });
   // Angles: 0 hangs down, 90 points out to the side, 180 points up, past 180 or below 0 comes back across the body.
   const POSES = [
-    { name: 'Hands up', l: [168, 176], r: [168, 176] },
-    { name: 'Cactus', l: [92, 178], r: [92, 178] },
-    { name: 'Boss', l: [56, -52], r: [56, -52] },
-    { name: 'Big T', l: [90, 90], r: [90, 90], wide: 1 },
-    { name: 'Scarecrow', l: [90, 2], r: [90, 2] },
-    { name: 'Filmy hero', l: [150, 156], r: [56, -52] },
-    { name: 'Robot', l: [92, 178], r: [90, 2] },
-    { name: 'Oh no!', l: [128, 236], r: [128, 236] },
-    { name: 'Traffic police', l: [174, 178], r: [90, 90], wide: 1 },
-    { name: 'Namaste', l: [24, -118], r: [24, -118] },
-    { name: 'Penguin', l: [42, 42], r: [42, 42] },
-    { name: 'Salute', l: [8, 4], r: [94, 234] },
-    { name: 'Big X', l: [135, 135], r: [135, 135], legs: [27, 25, 27, 25], wide: 1 },
-    { name: 'Aeroplane', l: [104, 104], r: [76, 76], lean: 14, wide: 1 },
-    { name: 'Palm tree', l: [172, 178], r: [172, 178], lean: 20 },
-    { name: 'Yoga tree', l: [160, 194], r: [160, 194], legs: [62, -58, 3, 2] },
-    { name: 'Dab', l: [118, 118], r: [100, 236], wide: 1 },
-    { name: 'Pehelwan', l: [92, 178], r: [92, 178], legs: [54, -14, 54, -14] },
-    { name: 'Kick', l: [90, 178], r: [56, -52], legs: [3, 2, 44, 40], wide: 1 },
-    { name: 'Teapot', l: [56, -52], r: [104, 138], lean: 10, wide: 1 }
+    { name: 'Hands up', level: 1, l: [168, 176], r: [168, 176] },
+    { name: 'Cactus', level: 1, l: [92, 178], r: [92, 178] },
+    { name: 'Boss', level: 1, l: [56, -52], r: [56, -52] },
+    { name: 'Big T', level: 1, l: [90, 90], r: [90, 90], wide: 1 },
+    { name: 'Scarecrow', level: 1, l: [90, 2], r: [90, 2] },
+    { name: 'Filmy hero', level: 2, l: [150, 156], r: [56, -52] },
+    { name: 'Robot', level: 2, l: [92, 178], r: [90, 2] },
+    { name: 'Oh no!', level: 2, l: [128, 236], r: [128, 236] },
+    { name: 'Traffic police', level: 2, l: [174, 178], r: [90, 90], wide: 1 },
+    { name: 'Namaste', level: 2, l: [24, -118], r: [24, -118] },
+    { name: 'Penguin', level: 1, l: [42, 42], r: [42, 42] },
+    { name: 'Salute', level: 2, l: [8, 4], r: [94, 234] },
+    { name: 'Big X', level: 2, l: [135, 135], r: [135, 135], legs: [27, 25, 27, 25], wide: 1 },
+    { name: 'Aeroplane', level: 2, l: [104, 104], r: [76, 76], lean: 14, wide: 1 },
+    { name: 'Palm tree', level: 2, l: [172, 178], r: [172, 178], lean: 20 },
+    { name: 'Yoga tree', level: 3, l: [160, 194], r: [160, 194], legs: [62, -58, 3, 2] },
+    { name: 'Dab', level: 2, l: [118, 118], r: [100, 236], wide: 1 },
+    { name: 'Pehelwan', level: 3, l: [92, 178], r: [92, 178], legs: [54, -14, 54, -14] },
+    { name: 'Kick', level: 3, l: [90, 178], r: [56, -52], legs: [3, 2, 44, 40], wide: 1 },
+    { name: 'Teapot', level: 3, l: [56, -52], r: [104, 138], lean: 10, wide: 1 },
+    { name: 'Zigzag', level: 2, l: [130, 40], r: [40, 130] },
+    { name: 'Secret agent', level: 2, l: [94, 234], r: [172, 178] },
+    { name: 'Bhangra', level: 3, l: [125, 178], r: [125, 178], legs: [54, -48, 3, 2] },
+    { name: 'Classical dancer', level: 3, l: [90, 270], r: [90, 270], legs: [54, -14, 54, -14] },
+    { name: 'Robot squat', level: 3, l: [92, 178], r: [90, 2], legs: [54, -14, 54, -14] },
+    { name: 'Sumo salute', level: 3, l: [94, 234], r: [56, -52], legs: [54, -14, 54, -14] },
+    { name: 'Crane', level: 3, l: [135, 45], r: [135, 45], legs: [54, -48, 3, 2] },
+    { name: 'Half moon', level: 3, l: [160, 196], r: [56, -52], lean: 22 },
+    { name: 'Tilted boss', level: 3, l: [56, -52], r: [56, -52], legs: [26, 24, 26, 24], lean: 20 },
+    { name: 'Ballet', level: 3, l: [160, 204], r: [56, -52], legs: [62, -58, 3, 2] },
+    { name: 'Fast bowler', level: 3, l: [176, 178], r: [72, 72], legs: [34, 32, 10, 8], lean: -12, wide: 1 },
+    { name: 'Flamingo', level: 3, l: [90, 90], r: [90, 90], legs: [62, -58, 3, 2], wide: 1 },
+    { name: 'Archer', level: 3, l: [92, 92], r: [96, 268], legs: [27, 25, 27, 25], wide: 1 },
+    { name: 'Surfer', level: 3, l: [104, 84], r: [76, 96], legs: [50, -10, 50, -10], lean: 12, wide: 1 },
+    { name: 'Goalkeeper', level: 3, l: [152, 152], r: [112, 112], legs: [50, -10, 50, -10], wide: 1 },
+    { name: 'Dragon', level: 3, l: [125, 60], r: [60, 125], legs: [54, -48, 3, 2], wide: 1 }
   ];
   const flipped = p => ({ ...p, l: p.r, r: p.l, legs: p.legs && [p.legs[2], p.legs[3], p.legs[0], p.legs[1]], lean: -(p.lean || 0) });
   const goal = o => o.goal ??= make(o.flip ? flipped(POSES[o.pose]) : POSES[o.pose]);
@@ -47,7 +63,7 @@ function holeInWall(kit) { // kit: { g, type, fitType, oval, mix, clamp, COL, ca
     const t = goal(o), a = joints(p), b = joints(t), rel = (q, J) => [q[0] - J.hip[0], q[1] - J.hip[1]], parts = [];
     a.side.forEach((s, i) => { const e = b.side[i], z = rest.side[i], part = (k, ok, bad) => { // just standing there never counts as part of a pose
       const still = Math.hypot(rel(z[k], rest)[0] - rel(e[k], b)[0], rel(z[k], rest)[1] - rel(e[k], b)[1]); if (still > .05) { bad = Math.min(bad, still * .95); ok = Math.min(ok, bad * .55); } return near(rel(s[k], a), rel(e[k], b), ok, bad); };
-      parts.push(part('E', .05, .15) * .4 + part('F', .07, .22) * .6); });
+      parts.push(part('E', .045, .135) * .4 + part('F', .062, .195) * .6); });
     if (POSES[o.pose].legs) { const f = [0, 1].map(i => near(rel(a.side[i].K, a), rel(b.side[i].K, b), .05, .15) * .5 + near(rel(a.side[i].N, a), rel(b.side[i].N, b), .06, .19) * .5); parts.push(Math.min(f[0], f[1]) * .7 + Math.max(f[0], f[1]) * .3); }
     if (POSES[o.pose].lean) parts.push(clamp(1 - (Math.abs(p[16] - t[16]) - .1) / .22, 0, 1));
     return parts.reduce((s, q) => s + q, 0) / parts.length * .55 + Math.min(...parts) * .45;
@@ -55,14 +71,17 @@ function holeInWall(kit) { // kit: { g, type, fitType, oval, mix, clamp, COL, ca
 
   /* ---- a game: ten walls, the same for everyone ---- */
   W.reset = P => Object.assign(P, { pose: [...IDLE], fit: 0, best: 0, legsSeen: false, res: null, mood: 0, grabbed: [], bitsW: [] });
-  W.plan = tight => { // tight: three or more people share a camera, so skip poses that need elbow room
-    const pool = POSES.map((p, i) => i).filter(i => !tight || !POSES[i].wide), easy = pool.filter(i => i < 5), rest = pool.filter(i => i >= 5), mixUp = l => { for (let i = l.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [l[i], l[k]] = [l[k], l[i]]; } return l; };
-    const first = mixUp(easy).slice(0, 3), list = [...first, ...mixUp([...rest, ...easy.filter(i => !first.includes(i))]).slice(0, W.COUNT - 3)]; let t = .6;
-    return list.map((pose, id) => { const a = mix(6.2, 4.7, id / (W.COUNT - 1)), o = { id, pose, flip: Math.random() < .5 ? 1 : 0, a, t: t + a, look: id % 4 }; t = o.t + 1.7; return o; });
+  W.plan = (tight, count = 10) => { // tight: three or more people share a camera, so skip poses that need elbow room
+    const mixUp = l => { for (let i = l.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [l[i], l[k]] = [l[k], l[i]]; } return l; }, left = [1, 2, 3].map(n => mixUp(POSES.map((p, i) => i).filter(i => POSES[i].level === n && !(tight && POSES[i].wide))));
+    // two warm-ups, then trickier arms, then legs and leaning for the second half
+    let t = .6; return Array.from({ length: count }, (_, id) => { const want = id < 2 ? 0 : id < Math.ceil(count * .45) ? 1 : 2, pose = [want, 1, 2, 0].map(k => left[k]).find(l => l.length).pop();
+      const a = W.pace(id), o = { id, pose, flip: Math.random() < .5 ? 1 : 0, a, t: t + a, look: id % 4 }; t = o.t + mix(1.3, 1.7, .9 ** id); return o; });
   };
+  W.pace = id => 2.3 + 2.9 * .88 ** id; // seconds each wall takes to arrive: always quicker than the last, never too quick to react to
   W.clean = l => (Array.isArray(l) ? l : []).slice(0, 20).filter(o => o && POSES[o.pose] && [o.id, o.t, o.a].every(Number.isFinite)).map(o => ({ id: Math.round(o.id), pose: o.pose, flip: o.flip ? 1 : 0, a: clamp(o.a, 2, 12), t: clamp(o.t, 0, 300), look: (Math.round(o.look) || 0) & 3 })).sort((a, b) => a.t - b.t);
   W.end = l => l.length ? l[l.length - 1].t + 2.2 : 0;
   W.current = (l, t) => l.find(o => t < o.t + 1.1) || null; // the wall that's coming, or just went by
+  W.legs = o => !!(o && POSES[o.pose].legs);
   W.tidy = p => Array.isArray(p) && p.length === 17 && p.every(Number.isFinite) ? p.map(q => clamp(q, -1.2, 1.2)) : null;
   W.pack = P => P.pose.map(q => Math.round(q * 100) / 100);
 
@@ -162,7 +181,7 @@ function holeInWall(kit) { // kit: { g, type, fitType, oval, mix, clamp, COL, ca
     (c, w, h) => { c.fillStyle = grad(c, 0, 0, 0, h, '#f0a08a', '#e07a80', '#b9546e'); c.fillRect(0, 0, w, h); for (const x of [112, w - 112]) { form(c, [[x - 72, h], [x - 72, 250], [x - 76, 170, x - 30, 160], [x - 10, 150, x, 122], [x + 10, 150, x + 30, 160], [x + 76, 170, x + 72, 250], [x + 72, h]], '#fff0d8', { d: 12 }); form(c, [[x - 54, h], [x - 54, 262], [x - 58, 196, x - 24, 184], [x - 8, 176, x, 156], [x + 8, 176, x + 24, 184], [x + 58, 196, x + 54, 262], [x + 54, h]], '#8c2f55', { d: 12, rim: .1 }); petal(c, x, 262, 26, '#f2bd2e'); word(c, x < 300 ? 'शुभ' : 'लाभ', x, 400, 58, '#ffd98a', '#5a1838'); petal(c, x, 520, 18, '#f07c1e'); } for (let i = 0; i < 40; i++) { const a = i / 40 * TAU, r = i % 2 ? 180 : 214; petal(c, w / 2 + Math.cos(a) * r, 330 + Math.sin(a) * r * 1.2, 13, i % 2 ? '#fff0d8' : '#c2305e'); } }
   ];
   const base = i => once('base' + i, () => sheet(WW * WU, WH * WU, (c, w, h) => { T.sow(11 + i * 7); BASE[i](c, w, h); grain(c, w, h, 260, .06, 70); c.fillStyle = grad(c, 0, 0, w, h, 'rgba(255,196,120,.12)', 'rgba(40,10,60,0)', 'rgba(40,10,60,.32)'); c.fillRect(0, 0, w, h); for (const x of [0, w - 24]) form(c, box(x, 0, 24, h, 4), '#8d4a2c', { d: 7 }); form(c, box(0, 0, w, 26, 4), '#a5582f', { d: 7 }); for (let i = 0; i < 27; i++) petal(c, i * w / 26, 26 + Math.abs(Math.sin(i / 26 * Math.PI * 4)) * 30, 17, i % 2 ? '#f07c1e' : '#f2bd2e'); }));
-  const PAD = .042, kept = []; // a wall with its hole, kept only while it's in use
+  const PAD = .036, kept = []; // a wall with its hole, kept only while it's in use
   function holed(o) {
     const key = `${o.pose}/${o.flip}/${o.look}/${!!A.fonts}`, old = kept.find(k => k.key === key); if (old) return old;
     const J = joints(goal(o)), w = WW * WU, h = WH * WU, shape = (pad, col) => sheet(w, h, c => { c.translate(w / 2, h); outline(c, J, pad, col, WU); }), hole = shape(PAD, '#3c1428'), rim = shape(PAD + .024, '#fff3cf');

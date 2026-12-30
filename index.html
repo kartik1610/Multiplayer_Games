@@ -32,6 +32,7 @@ video{opacity:0;pointer-events:none;width:2px;height:2px}
 #games button[aria-pressed=true]{background:#fff;border-color:var(--sun);color:var(--deep)}
 #games b,#others b{font:400 20px/1.1 "Lilita One",Impact,sans-serif;text-wrap:balance}
 #about{font-weight:700;font-size:19px}
+#pitch{gap:8px 16px}#count{gap:6px}#count button{min-height:42px;min-width:44px;padding:6px 8px}#title #count button[aria-pressed=true]{background:var(--sun);color:var(--deep)}
 #title.dusk #games button[aria-pressed=false]{background:#ffffff24}
 #games canvas,#others canvas{width:84px;height:64px}
 #title h1,#title p,#title li{text-shadow:0 1px 3px #2b0814b0}
@@ -50,7 +51,7 @@ video{opacity:0;pointer-events:none;width:2px;height:2px}
     <button data-game="run" aria-pressed="false"><canvas width="168" height="128" aria-hidden="true"></canvas><b>Street Sprint</b></button>
     <button data-game="wall" aria-pressed="false"><canvas width="168" height="128" aria-hidden="true"></canvas><b>Hole in the Wall</b></button>
   </div>
-  <p id="about" role="status"></p>
+  <div class="row" id="pitch"><p id="about" role="status"></p><div class="row" id="count" role="group" aria-label="Number of walls" hidden></div></div>
   <ul>
     <li>Mirror this phone to the TV and turn it sideways.</li>
     <li>Stand it below the TV, back camera facing you.</li>
@@ -64,6 +65,8 @@ video{opacity:0;pointer-events:none;width:2px;height:2px}
 <style>
 #bar{position:fixed;left:0;right:0;bottom:0;padding:10px max(16px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:var(--deep);justify-content:space-between}
 #bar .row{gap:8px}
+@media(orientation:landscape) and (max-height:480px){#bar{gap:8px}#bar .row{gap:6px}#bar button{padding:8px 11px;font-size:15px;min-height:44px;min-width:42px}#bar .go{font-size:17px;padding:8px 16px}}
+@media(max-width:740px){#pick span{display:none}}
 #pause{position:fixed;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));width:46px;padding:0;background:#2b0814b3}
 #hush{position:fixed;right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 54px);background:#2b0814b3;padding:0 12px}
 #menu,#turn{background:#2b0814e6;display:grid;place-content:center;justify-items:center;text-align:center;gap:20px}
@@ -72,11 +75,11 @@ video{opacity:0;pointer-events:none;width:2px;height:2px}
 </style>
 <div id="bar" class="row" hidden>
   <div class="row" id="pick" role="group" aria-label="Number of players"></div>
-  <div class="row"><button class="go" id="begin">Start round</button><button id="mode">Fast mode</button><button id="flip">Flip camera</button><button class="named">Names</button><button class="swap">Switch game</button><button id="invite">Invite</button><button class="voice">Mute</button><button id="home">Exit</button></div>
+  <div class="row"><button class="go" id="begin">Start round</button><button id="mode">Fast mode</button><button id="flip">Flip camera</button><button class="named">Names</button><button class="count">10 walls</button><button class="swap">Switch game</button><button id="invite">Invite</button><button class="voice">Mute</button><button id="home">Exit</button></div>
 </div>
 <button id="pause" aria-label="Pause" hidden>II</button>
 <button id="hush" class="voice" hidden>Mute</button>
-<div id="menu" class="screen" hidden><h2 id="mhead">Paused</h2><div class="row"><button class="go" id="resume">Resume</button><button id="again">Restart round</button><button id="fresh">Change players</button><button class="swap">Switch game</button><button class="named">Names</button><button id="quit">Exit</button></div></div>
+<div id="menu" class="screen" hidden><h2 id="mhead">Paused</h2><div class="row"><button class="go" id="resume">Resume</button><button id="again">Restart round</button><button id="fresh">Change players</button><button class="count">10 walls</button><button class="swap">Switch game</button><button class="named">Names</button><button id="quit">Exit</button></div></div>
 <style>
 .panel{background:var(--deep);z-index:8}
 .panel>div{width:min(100%,560px);margin:auto;display:grid;gap:16px}
@@ -111,7 +114,7 @@ video{opacity:0;pointer-events:none;width:2px;height:2px}
 <script src="online/room.js?v=5"></script>
 <script src="street.js?v=2"></script>
 <script src="run.js?v=5"></script>
-<script src="wall.js?v=1"></script>
+<script src="wall.js?v=2"></script>
 <script>
 {
 const $ = i => document.getElementById(i), cv = $('stage'), g = cv.getContext('2d'), cam = $('cam');
@@ -121,13 +124,16 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
 const GIT = 'https://kartik1610.github.io/Multiplayer_Games/';
 const S = { mode: 'title', input: 'touch', t: 0, n: 4, players: [], sched: [], tracks: [], paused: false, facing: 'environment', fps: 0, best: 0, hint: '', lanes: 1, game: 'fruit', bestRun: 0, order: [], ready: false, left: 6 };
-try { S.best = +localStorage.getItem('slice-best') || 0; S.bestRun = +localStorage.getItem('slice-best-run') || 0; S.bestWall = +localStorage.getItem('slice-best-wall') || 0; S.game = localStorage.getItem('slice-game'); } catch {}
+try { S.best = +localStorage.getItem('slice-best') || 0; S.bestRun = +localStorage.getItem('slice-best-run') || 0; S.walls = +localStorage.getItem('slice-walls'); S.game = localStorage.getItem('slice-game'); } catch {}
 const GAMES = {
   fruit: { name: 'Slice Squad', about: 'Slice fruit with your hands, dodge the bombs.', far: 'Step back about 3 metres, side by side.', begin: 'Start round' },
   run: { name: 'Street Sprint', about: 'Carry a car, run on the spot, finish first.', far: 'Step back 3 to 4 metres, until your knees are in view.', begin: 'Start race' },
-  wall: { name: 'Hole in the Wall', about: 'Copy the pose before the wall reaches you.', far: 'Step back 3 to 4 metres, with room to stretch your arms.', begin: 'Start game' }
+  wall: { name: 'Hole in the Wall', about: 'Copy the pose. Each wall is faster.', far: 'Step back 3 to 4 metres, with room to stretch your arms.', begin: 'Start game' }
 };
 if (!Object.hasOwn(GAMES, S.game)) S.game = 'fruit';
+if (![5, 10, 15, 20].includes(S.walls)) S.walls = 10;
+let wallBest = {}; try { wallBest = JSON.parse(localStorage.getItem('slice-wall-best')) || {}; } catch {} // one high score for each length of game
+const topScore = () => walling() ? +wallBest[S.sched.length] || 0 : S.best;
 const running = () => S.game === 'run', walling = () => S.game === 'wall';
 // The wall game reads whole poses, so it can't use fast mode. Without tracking it's played by touch.
 const noBody = () => walling() ? 'touch' : 'motion';
@@ -232,6 +238,7 @@ function show() {
   const body = S.input === 'body';
   $('pick').hidden = $('begin').hidden = body; $('flip').hidden = S.input === 'touch'; $('mode').hidden = S.input === 'touch' || walling();
   for (const b of document.querySelectorAll('.swap')) { b.hidden = net.role === 'guest' || (b.closest('#menu') && m !== 'results'); b.textContent = 'Switch game'; }
+  for (const b of document.querySelectorAll('.count')) { b.hidden = !walling() || net.role === 'guest' || (b.closest('#menu') && m !== 'results'); b.textContent = S.walls + ' walls'; }
   $('invite').hidden = net.role !== 'host' || net.live;
   for (const b of document.querySelectorAll('.voice')) { if (b.id !== 'hush') b.hidden = !net.role || !net.hasMic; b.textContent = net.muted ? 'Unmute' : 'Mute'; b.setAttribute('aria-pressed', net.muted); }
   $('begin').textContent = net.role ? S.ready ? 'Not ready' : 'Ready' : GAMES[S.game].begin; $('mode').textContent = body ? 'Fast mode' : 'Hand tracking'; $('mode').disabled = false;
@@ -453,7 +460,7 @@ function again() {
   const list = S.order.filter(o => !o.far || net.live); if (list.length) launch(list); else toLobby();
 }
 const tight = () => { const here = S.players.filter(P => !P.far).length; return S.input === 'body' && Math.max(here, S.players.length - here) > 2; };
-const newPlan = () => walling() ? wall.plan(tight()) : plan();
+const newPlan = () => walling() ? wall.plan(tight(), S.walls) : plan();
 function begin(wait = 3.99, sched = newPlan()) {
   S.mode = 'count'; S.paused = false; S.t = 0; S.wait = wait; S.lastTick = 99; S.sched = sched; S.next = 0; S.finals = false; S.upFor = 0;
   for (const p of S.players) Object.assign(p, { score: 0, shown: 0, combo: 0, last: -9, top: 0, cut: 0, live: [], bits: [], pops: [], trail: [], flash: 0, done: new Set, gone: false });
@@ -461,10 +468,12 @@ function begin(wait = 3.99, sched = newPlan()) {
   if (naming) askNames(false);
   show();
 }
+function countRow() { $('count').hidden = !walling(); $('count').innerHTML = wall.COUNTS.map(n => `<button data-walls="${n}" aria-pressed="${n === S.walls}">${n}</button>`).join('') + '<span>walls</span>'; }
+function setWalls(n) { S.walls = n; S.left = 6; try { localStorage.setItem('slice-walls', n); } catch {} countRow(); show(); }
 function pickGame(k, tell = true) {
   S.game = Object.hasOwn(GAMES, k) ? k : 'fruit'; try { localStorage.setItem('slice-game', S.game); } catch {}
   for (const b of document.querySelectorAll('[data-game]')) b.setAttribute('aria-pressed', b.dataset.game === S.game);
-  $('title').classList.toggle('dusk', S.game !== 'fruit'); $('far3').textContent = GAMES[S.game].far; $('about').textContent = GAMES[S.game].about;
+  $('title').classList.toggle('dusk', S.game !== 'fruit'); $('far3').textContent = GAMES[S.game].far; $('about').textContent = GAMES[S.game].about; countRow();
   if (S.mode !== 'title') { if (walling() && S.input === 'motion') { S.input = trackerFailed ? 'touch' : 'body'; loadTracker(); } else if (!walling() && S.input === 'touch' && stream) S.input = trackerFailed ? 'motion' : 'body'; }
   if (S.mode !== 'title' && tell) toLobby();
 }
@@ -533,7 +542,7 @@ function splash(P, q, cols, n) { for (let i = 0; i < n; i++) { const a = Math.ra
 function finish() {
   S.mode = 'results'; S.t = 0; S.upFor = 0; const own = S.players.filter(P => !P.far);
   if (running()) { const t = Math.min(...own.map(P => P.fin || 1e9)); S.record = t < 1e9 && (!S.bestRun || t < S.bestRun); if (S.record) { S.bestRun = t; try { localStorage.setItem('slice-best-run', t); } catch {} } }
-  else { const top = Math.max(0, ...own.map(P => P.score)), k = walling() ? 'bestWall' : 'best'; S.record = top > S[k]; if (S.record) { S[k] = top; try { localStorage.setItem(walling() ? 'slice-best-wall' : 'slice-best', top); } catch {} } }
+  else { const top = Math.max(0, ...own.map(P => P.score)), w = walling(); S.record = top > topScore(); if (S.record) { if (w) wallBest[S.sched.length] = top; else S.best = top; try { localStorage.setItem(w ? 'slice-wall-best' : 'slice-best', w ? JSON.stringify(wallBest) : top); } catch {} } }
   if (net.live) net.send({ k: 'final', p: own.map(P => ({ slot: P.slot, score: P.score, cut: P.cut, top: P.top, d: P.d, fin: P.fin })) });
   snd.end(); show();
 }
@@ -702,7 +711,7 @@ function camPane(P, c, words) {
 function walls() {
   const now = performance.now() / 1000, n = S.players.length, u = H / 100, t = S.mode === 'count' ? 0 : S.t;
   for (const P of S.players) wall.cell(P, { t, list: S.sched, now, name: title(P), drawCam: c => camPane(P, c, ['Drag both', 'hands']),
-    msg: P.gone ? 'Left the|game' : P.far ? net.away ? 'Stepped|away' : net.quiet() ? 'Slow|connection' : P.lost ? 'Out of|view' : '' : S.input === 'body' && now - P.track.seen > .8 ? 'Step back|into view' : '' });
+    msg: P.gone ? 'Left the|game' : P.far ? net.away ? 'Stepped|away' : net.quiet() ? 'Slow|connection' : P.lost ? 'Out of|view' : '' : S.input === 'body' && now - P.track.seen > .8 ? 'Step back|into view' : S.input === 'body' && S.mode === 'play' && !P.legsSeen && wall.legs(wall.current(S.sched, S.t)) ? 'Show your|legs' : '' });
   if (n === 3) {
     const x = W / 2, y = H / 2; g.fillStyle = '#e8304a'; g.fillRect(x, y, W / 2, H / 2); type('Scores', W * .75, y + u * 11, u * 9);
     [...S.players].sort((a, b) => b.score - a.score).forEach((P, i) => { const yy = y + u * (23 + i * 9); fitType(`${i + 1}  ${title(P)}`, x + W * .07, yy, u * 6.5, W * .24, '#fff', 'left'); type(P.score, x + W * .43, yy, u * 6.5, '#fff', 'right'); });
@@ -725,7 +734,7 @@ function results() {
   const run = running(), goal = sprint.LEN;
   g.fillStyle = '#e8304a'; g.fillRect(0, 0, W, H); const u = H / 100, r = run ? sprint.rank(S.players) : [...S.players].sort((a, b) => b.score - a.score), top = run ? goal : r[0].score, tie = r.length > 1 && (run ? r[0].d === r[1].d && r[0].fin === r[1].fin : r[1].score === top);
   fitType(r.length === 1 ? run ? r[0].fin ? `${r[0].fin.toFixed(1)} seconds` : `${Math.floor(r[0].d)} metres` : `${top} points` : tie ? 'It’s a tie!' : `${title(r[0])} wins!`, W / 2, u * 13, u * 15, W * .9);
-  fitType(run ? S.record ? 'New best time' : S.bestRun ? `Best time ${S.bestRun.toFixed(1)} s` : `${goal} metre race` : S.record ? 'New high score' : `High score ${walling() ? S.bestWall : S.best}`, W / 2, u * 25, u * 5.5, W * .9, '#ffd23f');
+  fitType(run ? S.record ? 'New best time' : S.bestRun ? `Best time ${S.bestRun.toFixed(1)} s` : `${goal} metre race` : S.record ? 'New high score' : walling() ? `High score for ${S.sched.length} walls: ${topScore()}` : `High score ${S.best}`, W / 2, u * 25, u * 5.5, W * .9, '#ffd23f');
   const grow = calm ? 1 : clamp(S.t / .8, 0, 1), x0 = W * .13, bw = W * .74;
   r.forEach((P, i) => { const y = u * (31 + i * 10.6), w = Math.max(W * .02, bw * (run ? P.d / goal : top ? P.score / top : 0) * (1 - (1 - grow) ** 3)); pill(x0, y, bw, u * 9.5, '#2b081455'); g.save(); g.beginPath(); g.roundRect ? g.roundRect(x0, y, bw, u * 9.5, u * 4.75) : g.rect(x0, y, bw, u * 9.5); g.clip(); g.fillStyle = P.col; g.fillRect(x0, y, w, u * 9.5); g.restore();
     fitType(title(P), x0 + u * 4, y + u * 4.9, u * 5.5, bw * .27, '#fff', 'left', .22); type(run ? P.fin ? P.fin.toFixed(1) + ' s' : Math.floor(P.d) + ' m' : `${P.score}`, x0 + bw - u * 4, y + u * 4.9, u * 6, '#fff', 'right', .22); type(run ? P.fin ? ['Winner', 'Second', 'Third', 'Fourth'][i] : 'Didn’t finish' : walling() ? `${P.cut} of ${S.sched.length} walls, best run ${P.top}` : `${P.cut} sliced, best combo ${P.top}`, W / 2, y + u * 4.9, u * 3.8, '#fff', 'center', .24); });
@@ -849,6 +858,8 @@ for (const b of document.querySelectorAll('[data-game]')) b.onclick = () => pick
 for (const b of document.querySelectorAll('.swap')) b.onclick = () => {
   wake(); $('others').replaceChildren(...[...document.querySelectorAll('#games button')].map(o => { const c = o.cloneNode(true), k = o.dataset.game; delete c.dataset.game; c.setAttribute('aria-pressed', k === S.game); c.querySelector('canvas').getContext('2d').drawImage(o.querySelector('canvas'), 0, 0); c.onclick = () => { $('chooser').hidden = true; pickGame(k); }; return c; })); $('chooser').hidden = false;
 };
+for (const b of document.querySelectorAll('.count')) b.onclick = () => { wake(); const l = wall.COUNTS; setWalls(l[(l.indexOf(S.walls) + 1) % l.length]); };
+$('count').onclick = e => { const b = e.target.closest('[data-walls]'); if (b) { setWalls(+b.dataset.walls); $('count').querySelector(`[data-walls="${S.walls}"]`).focus(); } };
 $('stay').onclick = () => { $('chooser').hidden = true; };
 const fingers = new Map;
 const at = e => ({ x: e.clientX / innerWidth * W, y: e.clientY / innerHeight * H });
