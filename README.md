@@ -44,6 +44,7 @@ Fruit is worth 10 points, a glowing mango 50, and a bomb costs 30. Quick slices 
 
 - `index.html`: the first page, shared parts and Slice Squad
 - `run.js`: Street Sprint
+- `street.js`: the painted street, crowd, cars and runners for Street Sprint
 - `online/room.js`: rooms, video and voice between two phones
 - `online/peerjs.min.js`: PeerJS 1.5.4 (MIT)
 - `tracker/worker.js`: finds people in each camera frame, on the device
