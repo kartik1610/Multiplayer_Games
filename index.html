@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Slice Squad</title>
-<meta name="claude:search" content="Three party games for one to four people that use a phone camera as the controller. In Slice Squad players slice flying fruit with their hands and avoid bombs; in Street Sprint they run on the spot to race a character carrying a car down an Indian street; in Gully Cricket they swing their hands like a bat against a fast, slow or spin bowler. Each player gets a quarter of the screen, made to be mirrored to a TV. Two homes can play together online with live video and voice. Motion-controlled fruit slicing, running and cricket games.">
+<meta name="claude:search" content="Two party games for one to four people that use a phone camera as the controller. In Slice Squad players slice flying fruit with their hands and avoid bombs; in Street Sprint they run on the spot to race a character carrying a car down an Indian street. Each player gets a quarter of the screen, made to be mirrored to a TV. Two homes can play together online with live video and voice. Motion-controlled fruit slicing and running games.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Baloo+2:wght@500;700&display=swap">
 <style>
@@ -27,22 +27,16 @@ video{opacity:0;pointer-events:none;width:2px;height:2px}
 #title .in{min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:16px;width:min(100%,460px)}
 #title ul{margin:0;padding-left:1.1em}
 @media(orientation:portrait){#title .in{justify-content:flex-end;width:100%}#title{background:linear-gradient(#b3152e00 20%,#b3152e 36%)}}
-#games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-#cric{display:flex;flex-wrap:wrap;gap:8px 18px}
-.seg{display:flex;align-items:center;gap:5px}
-.seg span{padding-right:4px}
-.seg button{min-height:44px;padding:6px 13px;background:#2b0814b8;font-size:16px}
-.seg button[aria-pressed=true]{background:var(--sun);color:var(--deep)}
-@media(orientation:portrait) and (max-width:560px){#games{grid-template-columns:1fr;gap:8px}#games button{grid-template-columns:auto 1fr;column-gap:12px;padding:8px 12px;line-height:1.3;font-size:14px}#games canvas{grid-row:1/3;width:67px;height:51px}#games b{align-self:end}#title .in{gap:12px}}
+#games{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 #games button{display:grid;justify-items:start;align-content:start;gap:2px;padding:10px 14px 12px;text-align:left;background:#2b0814b8;border:3px solid transparent;font-weight:500;font-size:15px}
 #games button[aria-pressed=true]{background:#fff;border-color:var(--sun);color:var(--deep)}
 #games b{font:400 22px/1.1 "Lilita One",Impact,sans-serif}
-#title.scene #games button[aria-pressed=false],#title.scene .seg button[aria-pressed=false],#title.scene .row button:not(.go){background:#4a2a35}
+#title.run #games button[aria-pressed=false]{background:#ffffff24}
 #games canvas{width:84px;height:64px}
 #title h1,#title p,#title li{text-shadow:0 1px 3px #2b0814b0}
-#title.scene{background:linear-gradient(90deg,#2b0814e0 30%,#2b081400 62%)}
-@media(orientation:portrait){#title.scene{background:linear-gradient(#2b081400 16%,#2b0814 26%)}}
-@media(orientation:landscape) and (max-height:480px){#title .in{gap:9px;width:min(100%,600px)}#title h1{font-size:30px}#games button span{display:none}#games b{align-self:center!important;grid-row:1/3}#games button{grid-template-columns:auto 1fr;column-gap:10px;padding:8px 10px;font-size:13px;line-height:1.25}#games canvas{width:58px;height:44px;grid-row:1/3}#games b{font-size:18px;align-self:end}#title ul,#title p{font-size:14px;line-height:1.35}#title .row button{min-height:44px;padding:8px 14px;font-size:16px}}
+#title.run{background:linear-gradient(90deg,#2b0814e0 30%,#2b081400 62%)}
+@media(orientation:portrait){#title.run{background:linear-gradient(#2b081400 22%,#2b0814 31%)}}
+@media(orientation:landscape) and (max-height:480px){#title .in{gap:9px;width:min(100%,520px)}#title h1{font-size:30px}#games button{grid-template-columns:auto 1fr;column-gap:10px;padding:8px 10px;font-size:13px;line-height:1.25}#games canvas{width:58px;height:44px;grid-row:1/3}#games b{font-size:18px;align-self:end}#title ul,#title p{font-size:14px;line-height:1.35}#title .row button{min-height:44px;padding:8px 14px;font-size:16px}}
 #note{background:var(--deep);border-radius:14px;padding:12px 16px}
 </style>
 <canvas id="stage" aria-label="Game screen"></canvas>
@@ -53,9 +47,7 @@ video{opacity:0;pointer-events:none;width:2px;height:2px}
   <div id="games" role="group" aria-label="Game">
     <button data-game="fruit" aria-pressed="true"><canvas width="168" height="128" aria-hidden="true"></canvas><b>Slice Squad</b><span>Slice fruit with your hands, dodge the bombs</span></button>
     <button data-game="run" aria-pressed="false"><canvas width="168" height="128" aria-hidden="true"></canvas><b>Street Sprint</b><span>Carry a car, run on the spot, finish first</span></button>
-    <button data-game="cric" aria-pressed="false"><canvas width="168" height="128" aria-hidden="true"></canvas><b>Gully Cricket</b><span>Swing your hands like a bat, hit the most runs</span></button>
   </div>
-  <div id="cric" hidden><div class="seg" id="ovs" role="group" aria-label="Overs"></div><div class="seg" id="bws" role="group" aria-label="Bowler"></div></div>
   <ul>
     <li>Mirror this phone to the TV and turn it sideways.</li>
     <li>Stand it below the TV, back camera facing you.</li>
@@ -77,11 +69,11 @@ video{opacity:0;pointer-events:none;width:2px;height:2px}
 </style>
 <div id="bar" class="row" hidden>
   <div class="row" id="pick" role="group" aria-label="Number of players"></div>
-  <div class="row"><button class="go" id="begin">Start round</button><button id="mode">Fast mode</button><button id="flip">Flip camera</button><button class="named">Names</button><button id="ov"></button><button id="bw"></button><button class="swap">Change game</button><button id="invite">Invite</button><button class="voice">Mute</button><button id="home">Exit</button></div>
+  <div class="row"><button class="go" id="begin">Start round</button><button id="mode">Fast mode</button><button id="flip">Flip camera</button><button class="named">Names</button><button class="swap">Switch game</button><button id="invite">Invite</button><button class="voice">Mute</button><button id="home">Exit</button></div>
 </div>
 <button id="pause" aria-label="Pause" hidden>II</button>
 <button id="hush" class="voice" hidden>Mute</button>
-<div id="menu" class="screen" hidden><h2 id="mhead">Paused</h2><div class="row"><button class="go" id="resume">Resume</button><button id="again">Restart round</button><button id="fresh">Change players</button><button class="swap">Change game</button><button class="named">Names</button><button id="quit">Exit</button></div></div>
+<div id="menu" class="screen" hidden><h2 id="mhead">Paused</h2><div class="row"><button class="go" id="resume">Resume</button><button id="again">Restart round</button><button id="fresh">Change players</button><button class="swap">Switch game</button><button class="named">Names</button><button id="quit">Exit</button></div></div>
 <style>
 .panel{background:var(--deep);z-index:8}
 .panel>div{width:min(100%,560px);margin:auto;display:grid;gap:16px}
@@ -97,7 +89,6 @@ video{opacity:0;pointer-events:none;width:2px;height:2px}
 #net #relay[hidden]{display:none}
 </style>
 <section id="names" class="screen panel" hidden><div><h2>Player names</h2><p>People get these names in the order they raise a hand.</p><div class="list"></div><div class="row"><button class="go" id="named">Done</button><button id="unname">Clear names</button></div></div></section>
-<section id="choose" class="screen panel" hidden><div><h2>Pick a game</h2><div class="row"><button class="go" data-next="fruit">Slice Squad</button><button class="go" data-next="run">Street Sprint</button><button class="go" data-next="cric">Gully Cricket</button></div><div class="row"><button id="nochoose">Back</button></div></div></section>
 <section id="net" class="screen panel" hidden><div><h2>Play with another home</h2><p>One home creates a room and shares the code. Up to four players in total.</p>
 <div class="row"><button class="go" id="create">Create room</button></div>
 <form id="joinform"><input id="code" aria-label="Room code" placeholder="Room code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="join">Join room</button></form>
@@ -113,7 +104,6 @@ video{opacity:0;pointer-events:none;width:2px;height:2px}
 
 <script src="online/room.js?v=5"></script>
 <script src="run.js?v=3"></script>
-<script src="gully.js?v=1"></script>
 <script>
 {
 const $ = i => document.getElementById(i), cv = $('stage'), g = cv.getContext('2d'), cam = $('cam');
@@ -123,10 +113,8 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
 const GIT = 'https://raw.githack.com/kartik1610/FootNotes/slice-squad/index.html';
 const S = { mode: 'title', input: 'touch', t: 0, n: 4, players: [], sched: [], tracks: [], paused: false, facing: 'environment', fps: 0, best: 0, hint: '', lanes: 1, game: 'fruit', bestRun: 0, order: [], ready: false, left: 6 };
-try { S.best = +localStorage.getItem('slice-best') || 0; S.bestRun = +localStorage.getItem('slice-best-run') || 0; const k = localStorage.getItem('slice-game'); if (['run', 'cric'].includes(k)) S.game = k; } catch {}
-S.opt = { overs: 1, bowler: 'mix' }; S.bestCric = {};
-try { const o = JSON.parse(localStorage.getItem('slice-cric')); if (o && [1, 2, 3, 5].includes(o.overs)) S.opt.overs = o.overs; if (o && ['mix', 'fast', 'slow', 'spin'].includes(o.bowler)) S.opt.bowler = o.bowler; const b = JSON.parse(localStorage.getItem('slice-best-cric')); if (b && typeof b === 'object') for (const k of [1, 2, 3, 5]) if (+b[k] > 0) S.bestCric[k] = +b[k]; } catch {}
-const running = () => S.game === 'run', batting = () => S.game === 'cric';
+try { S.best = +localStorage.getItem('slice-best') || 0; S.bestRun = +localStorage.getItem('slice-best-run') || 0; if (localStorage.getItem('slice-game') === 'run') S.game = 'run'; } catch {}
+const running = () => S.game === 'run';
 /* ---------- names ---------- */
 let names = ['', '', '', ''];
 const tidy = v => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, 12);
@@ -136,7 +124,7 @@ const slotOf = k => net.role === 'guest' ? 3 - k : k, myName = slot => names[slo
 const title = P => P.far ? P.name : myName(P.slot);
 let naming = false;
 function askNames(open) {
-  naming = open; $('names').hidden = !open; $('choose').hidden = true; if (!open) { document.activeElement?.blur(); show(); return; }
+  naming = open; $('names').hidden = !open; if (!open) { document.activeElement?.blur(); show(); return; }
   $('names').querySelector('.list').replaceChildren(...names.map((n, k) => { const l = document.createElement('label'), i = document.createElement('input'), t = document.createElement('span'); t.textContent = `Player ${k + 1} (${SHADE[slotOf(k)]})`; t.style.color = COL[slotOf(k)]; i.id = 'name' + k; i.maxLength = 12; i.value = n; i.autocomplete = 'off'; i.enterKeyHint = k < 3 ? 'next' : 'done';
     i.oninput = () => { names[k] = tidy(i.value); try { localStorage.setItem('slice-names', JSON.stringify(names)); } catch {} };
     i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') k < 3 ? $('name' + (k + 1)).focus() : askNames(false); }; l.append(t, i); return l; }));
@@ -174,7 +162,6 @@ const snd = {
   bomb: () => { hiss(.5, 160, 1); tone(140, 35, .5, 'sawtooth', .3); },
   tick: () => tone(520, 520, .12, 'square', .1), go: () => tone(780, 1040, .35, 'square', .12),
   join: () => { tone(500, 500, .1, 'triangle', .25); tone(750, 750, .18, 'triangle', .25, .1); },
-  bat: p => { hiss(.07, 1500, 1); tone(320 + p * 180, 140, .09, 'square', .22); }, crowd: () => { hiss(1.6, 1100, .7); hiss(1.3, 700, .5); [523, 659, 784].forEach((f, i) => tone(f, f * 1.02, .3, 'triangle', .16, i * .1)); }, glass: () => { for (let i = 0; i < 7; i++) tone(1800 + Math.random() * 2600, 1500, .16, 'triangle', .1, .9 + i * .05); }, wicket: () => { hiss(.25, 500, 1); [300, 220, 160].forEach((f, i) => tone(f, f * .6, .12, 'square', .16, i * .07)); },
   step: () => tone(150, 80, .05, 'triangle', .12), turbo: () => { hiss(.7, 900, .5); tone(220, 880, .5, 'sawtooth', .1); },
   end: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, .3, 'triangle', .25, i * .13))
 };
@@ -222,17 +209,16 @@ function show() {
   const m = S.mode;
   $('title').hidden = m !== 'title'; $('bar').hidden = m !== 'lobby'; $('pause').hidden = !(m === 'count' || m === 'play') || S.paused; $('hush').hidden = $('pause').hidden || !net.live || !net.hasMic;
   $('menu').hidden = !(S.paused || m === 'results');
-  $('mhead').hidden = m === 'results'; $('mhead').textContent = 'Paused'; $('resume').hidden = m === 'results'; $('again').textContent = m === 'results' ? 'Play again' : running() ? 'Restart race' : batting() ? 'Restart match' : 'Restart round';
+  $('mhead').hidden = m === 'results'; $('mhead').textContent = 'Paused'; $('resume').hidden = m === 'results'; $('again').textContent = m === 'results' ? 'Play again' : running() ? 'Restart race' : 'Restart round';
   $('again').className = m === 'results' ? 'go' : '';
   $('menu').style.cssText = m === 'results' ? 'background:none;place-content:end center;padding-bottom:max(14px,env(safe-area-inset-bottom));pointer-events:none' : '';
   $('menu').querySelector('.row').style.pointerEvents = 'auto';
   const body = S.input === 'body';
   $('pick').hidden = $('begin').hidden = body; $('flip').hidden = $('mode').hidden = S.input === 'touch';
-  for (const b of document.querySelectorAll('.swap')) { b.hidden = net.role === 'guest' || (b.closest('#menu') && m !== 'results'); }
-  $('ov').hidden = $('bw').hidden = !batting() || net.role === 'guest'; $('ov').textContent = `${S.opt.overs} over${S.opt.overs > 1 ? 's' : ''}`; $('bw').textContent = `${gully.names[S.opt.bowler]} bowler`; optRow();
+  for (const b of document.querySelectorAll('.swap')) { b.hidden = net.role === 'guest' || (b.closest('#menu') && m !== 'results'); b.textContent = running() ? 'Play Slice Squad' : 'Play Street Sprint'; }
   $('invite').hidden = net.role !== 'host' || net.live;
   for (const b of document.querySelectorAll('.voice')) { if (b.id !== 'hush') b.hidden = !net.role || !net.hasMic; b.textContent = net.muted ? 'Unmute' : 'Mute'; b.setAttribute('aria-pressed', net.muted); }
-  $('begin').textContent = net.role ? S.ready ? 'Not ready' : 'Ready' : running() ? 'Start race' : batting() ? 'Start match' : 'Start round'; $('mode').textContent = body ? 'Fast mode' : 'Hand tracking'; $('mode').disabled = false;
+  $('begin').textContent = net.role ? S.ready ? 'Not ready' : 'Ready' : running() ? 'Start race' : 'Start round'; $('mode').textContent = body ? 'Fast mode' : 'Hand tracking'; $('mode').disabled = false;
   $('pick').innerHTML = [1, 2, 3, 4].map(i => `<button data-n="${i}" aria-pressed="${i === S.n}">${i}</button>`).join('') + '<span>players</span>';
   turned();
 }
@@ -356,13 +342,12 @@ function onPoses(raw, now, A) {
     const gap = now - t.seen, dt = Math.max(.001, gap), k = gap > .6 ? 1 : 1 - Math.exp(-dt * 7), old = { x: t.x, y: t.y, size: t.size };
     t.x = mix(t.x, f.x, k); t.y = mix(t.y, f.y, k); t.size = mix(t.size, f.size, k * .6 + (gap > .6 ? .4 : 0)); t.seen = now; t.knees = f.legs.length ? f.legs[0].v > .18 && f.legs[1].v > .18 : undefined;
     if (running() && S.mode === 'play' && !S.paused && t.player != null) sprint.sense(S.players[t.player], { ...f, x: t.x, y: t.y, size: t.size }, now);
-    if (batting() && S.mode === 'play' && !S.paused && t.player != null) gully.sense(S.players[t.player], { ...f, size: t.size }, now, S.t);
     f.hands.forEach((h, i) => {
       const o = t.hands[i];
       if (!h.ok) { if (now - (o?.t ?? 0) > .25) t.hands[i] = null; return; }
       const fresh = !o || now - o.t > .3, n = fresh ? { x: h.x, y: h.y, t: now } : { x: mix(o.x, h.x, .75), y: mix(o.y, h.y, .75), t: now };
       t.hands[i] = n;
-      if (S.game === 'fruit' && S.mode === 'play' && !S.paused && t.player != null) {
+      if (!running() && S.mode === 'play' && !S.paused && t.player != null) {
         const P = S.players[t.player], q = toCell(P, n.x, n.y);
         if (fresh) P.trail[i] = [{ ...q, t: S.t }];
         else { const o2 = toCell(P, o.x, o.y); swipe(P, o2, q, now - o.t, i); }
@@ -415,16 +400,6 @@ function moveIn(P, u, v, r) { // share of moving pixels in a circle of the playe
   return all ? hit / all : 0;
 }
 
-function laneSwing(P) { // fast mode in cricket: a sudden burst of movement in the lane is a swing
-  const x0 = Math.floor(P.lane / S.lanes * MW), x1 = Math.floor((P.lane + 1) / S.lanes * MW); let n = 0, sx = 0;
-  for (let y = 0; y < MH; y++) for (let x = x0; x < x1; x++) if (moving[y * MW + x]) { n++; sx += x; }
-  const base = P.burst; P.burst = mix(P.burst, n, .15); if (n > 34 && n > base * 2.2 + 12 && S.t > (P.rest || 0)) { P.rest = S.t + .6; gully.tap(P, S.t, (n - 20) / 170, (sx / n - (x0 + x1) / 2) / ((x1 - x0) / 4), 0); }
-}
-function called(P, b, res) { // the umpire's word: sound here, and tell the other home
-  if (res.swung && (res.runs || res.touch || res.hit || res.how === 'Caught!')) snd.bat(res.runs / 6);
-  if (!b.warm) { if (res.out) snd.wicket(); if (res.runs === 6) { snd.crowd(); if (b.luck2 < .4) snd.glass(); } else if (res.runs === 4) snd.gold(); }
-  if (net.live) net.send({ k: 'bat', slot: P.slot, id: b.id, res });
-}
 function lanePower(P, now) { // fast mode in the race: movement low in the lane is legs, high is arms
   const x0 = Math.floor(P.lane / S.lanes * MW), x1 = Math.floor((P.lane + 1) / S.lanes * MW), mid = Math.floor(MH * .55); let lo = 0, hi = 0;
   for (let y = 0; y < MH; y++) for (let x = x0; x < x1; x++) if (moving[y * MW + x]) y < mid ? hi++ : lo++;
@@ -454,30 +429,23 @@ function setup(list) { // list: [{ slot, name, far }] in the order of the cells
 const waitFor = () => S.input === 'motion' || farMotion ? 9.99 : 3.99;
 function launch(list) { // the host, or a phone on its own, starts a round
   setup(list); const wait = net.live ? waitFor() : S.input === 'motion' ? 9.99 : 3.99; begin(wait);
-  if (net.live) net.send({ k: 'start', game: S.game, opt: S.opt, wait, sched: S.sched, order: list.map(o => ({ slot: o.slot, name: o.far ? o.name : myName(o.slot), far: !!o.far })) });
+  if (net.live) net.send({ k: 'start', game: S.game, wait, sched: S.sched, order: list.map(o => ({ slot: o.slot, name: o.far ? o.name : myName(o.slot), far: !!o.far })) });
 }
 function again() {
   if (net.live && net.role === 'guest') { net.send({ k: 'again' }); return; }
   const list = S.order.filter(o => !o.far || net.live); if (list.length) launch(list); else toLobby();
 }
-function begin(wait = 3.99, sched = batting() ? gully.plan(S.opt, S.warmed !== S.input) : running() ? [] : plan()) {
+function begin(wait = 3.99, sched = plan()) {
   S.mode = 'count'; S.paused = false; S.t = 0; S.wait = wait; S.lastTick = 99; S.sched = sched; S.next = 0; S.finals = false; S.upFor = 0;
   for (const p of S.players) Object.assign(p, { score: 0, shown: 0, combo: 0, last: -9, top: 0, cut: 0, live: [], bits: [], pops: [], trail: [], flash: 0, done: new Set, gone: false });
-  for (const p of S.players) { sprint.reset(p); p.onTurbo = () => snd.turbo(); gully.reset(p); }
-  gully.laps = []; S.settled = false; S.heardBall = -1; if (batting()) { gully.lag = S.input === 'touch' ? .03 : .2; try { const l = +localStorage.getItem('slice-lag-' + S.input); if (l > 0 && l <= .6) gully.lag = l; } catch {} }
+  for (const p of S.players) { sprint.reset(p); p.onTurbo = () => snd.turbo(); }
   if (naming) askNames(false);
   show();
 }
-function optRow() {
-  const row = (id, label, list, on, name) => { const el = $(id); el.replaceChildren(Object.assign(document.createElement('span'), { textContent: label }), ...list.map(v => { const b = document.createElement('button'); b.textContent = name(v); b.setAttribute('aria-pressed', v === on); b.onclick = () => setOpt(id === 'ovs' ? { overs: v } : { bowler: v }); return b; })); };
-  row('ovs', 'Overs', gully.overs, S.opt.overs, String); row('bws', 'Bowler', gully.bowlers, S.opt.bowler, v => gully.names[v]);
-}
-function setOpt(o) { Object.assign(S.opt, o); try { localStorage.setItem('slice-cric', JSON.stringify(S.opt)); } catch {} S.left = 6; show(); }
-const nextOf = (l, v) => l[(l.indexOf(v) + 1) % l.length];
 function pickGame(k, tell = true) {
-  S.game = ['run', 'cric'].includes(k) ? k : 'fruit'; try { localStorage.setItem('slice-game', S.game); } catch {}
+  S.game = k === 'run' ? 'run' : 'fruit'; try { localStorage.setItem('slice-game', S.game); } catch {}
   for (const b of document.querySelectorAll('[data-game]')) b.setAttribute('aria-pressed', b.dataset.game === S.game);
-  $('title').classList.toggle('scene', S.game !== 'fruit'); $('cric').hidden = !batting(); optRow(); $('far3').textContent = running() ? 'Step back 3 to 4 metres, until your knees are in view.' : batting() ? 'Step back about 3 metres. Swing empty hands, no real bat.' : 'Step back about 3 metres, side by side.';
+  $('title').classList.toggle('run', running()); $('far3').textContent = running() ? 'Step back 3 to 4 metres, until your knees are in view.' : 'Step back about 3 metres, side by side.';
   if (S.mode !== 'title' && tell) toLobby();
 }
 function plan() { // one schedule for everyone, so each player gets the same fruit
@@ -506,7 +474,6 @@ const px = (P, u, v) => ({ x: P.box.x + u * P.box.w, y: P.box.y + v * P.box.h })
 const toCell = (P, x, y) => ({ u: .5 - (x - P.view.x) / (P.view.h * P.box.w / P.box.h), v: .5 + (y - P.view.y) / P.view.h });
 function look(P) { // the part of the picture shown for each player, lined up with their hands
   if (P.far) return;
-  if (batting() && S.input === 'body') { const t = P.track; P.view = { x: t.x, y: t.y + t.size * .3, h: t.size * 3.6 }; return; }
   if (running()) { // head to feet
     if (S.input === 'body') { const t = P.track; P.view = { x: t.x, y: t.y + t.size * .95, h: t.size * 4.4 }; }
     else if (S.input === 'motion') { const A = (cam.videoWidth || 16) / (cam.videoHeight || 9); P.view = { x: A * (1 - (P.lane + .5) / S.lanes), y: .5, h: 1 }; }
@@ -543,13 +510,11 @@ function burst(P, kind, q, ang, pts) {
   splash(P, q, [FRUIT[kind].flesh, FRUIT[kind].skin], calm ? 4 : 11);
 }
 function splash(P, q, cols, n) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, s = .15 + Math.random() * .7; P.bits.push({ c: cols[i % cols.length], r: .008 + Math.random() * .02, u: q.u, v: q.v, du: Math.cos(a) * s, dv: Math.sin(a) * s - .2, rot: 0, dr: 0, t: .4 }); } if (P.bits.length > 90) P.bits.splice(0, P.bits.length - 90); }
-const tally = P => [P.runs, P.outs, P.sixes, P.fours, P.faced];
 function finish() {
   S.mode = 'results'; S.t = 0; S.upFor = 0; const own = S.players.filter(P => !P.far);
   if (running()) { const t = Math.min(...own.map(P => P.fin || 1e9)); S.record = t < 1e9 && (!S.bestRun || t < S.bestRun); if (S.record) { S.bestRun = t; try { localStorage.setItem('slice-best-run', t); } catch {} } }
-  else if (batting()) { const top = Math.max(0, ...own.map(P => P.runs)), k = S.opt.overs; S.record = top > (S.bestCric[k] || 0); if (S.record) { S.bestCric[k] = top; try { localStorage.setItem('slice-best-cric', JSON.stringify(S.bestCric)); } catch {} } }
   else { const top = Math.max(0, ...own.map(P => P.score)); S.record = top > S.best; if (S.record) { S.best = top; try { localStorage.setItem('slice-best', S.best); } catch {} } }
-  if (net.live) net.send({ k: 'final', p: own.map(P => ({ slot: P.slot, score: P.score, cut: P.cut, top: P.top, d: P.d, fin: P.fin, bat: tally(P) })) });
+  if (net.live) net.send({ k: 'final', p: own.map(P => ({ slot: P.slot, score: P.score, cut: P.cut, top: P.top, d: P.d, fin: P.fin })) });
   snd.end(); show();
 }
 
@@ -576,14 +541,6 @@ function step(dt) {
   if (S.mode === 'count') { S.wait -= dt; const n = Math.ceil(S.wait); if (n !== S.lastTick && n <= 5) { S.lastTick = n; n > 1 ? snd.tick() : n === 1 && snd.go(); } if (S.wait <= .4) { S.mode = 'play'; S.t = 0; show(); } return; }
   S.t += dt;
   if (S.mode === 'results') { if (S.input === 'body' && S.t > 25 && !naming) toLobby(); return; }
-  if (batting()) {
-    const seen = motion(), b = gully.now(S.sched, S.t);
-    if (b && !b.warm && !S.settled) { S.settled = true; S.warmed = S.input; if (gully.settle()) try { localStorage.setItem('slice-lag-' + S.input, gully.lag.toFixed(3)); } catch {} }
-    if (b && S.t >= b.r && S.heardBall !== b.id) { S.heardBall = b.id; hiss(.12, b.kind === 'fast' ? 1900 : 900, .35); }
-    for (const P of S.players) if (!P.far) { if (seen) laneSwing(P); gully.step(P, S.sched, S.t, called); }
-    if (gully.over(S.sched, S.t)) finish();
-    return;
-  }
   if (running()) {
     const now = performance.now() / 1000, seen = motion();
     for (const P of S.players) {
@@ -614,10 +571,10 @@ function step(dt) {
 const type = (s, x, y, size, col = '#fff', al = 'center', edge = 0) => { g.font = `${size}px "Lilita One",Impact,sans-serif`; g.textAlign = al; g.textBaseline = 'middle'; if (edge) { g.lineJoin = 'round'; g.lineWidth = size * edge; g.strokeStyle = '#2b0814'; g.strokeText(s, x, y); } g.fillStyle = col; g.fillText(s, x, y); };
 const fitType = (s, x, y, size, max, col, al, edge) => { g.font = `${size}px "Lilita One",Impact,sans-serif`; const w = g.measureText(s).width; type(s, x, y, w > max ? size * max / w : size, col, al, edge); };
 const pill = (x, y, w, h, c) => { g.fillStyle = c; g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, Math.min(w, h) / 2) : g.rect(x, y, w, h); g.fill(); };
-const sprint = streetSprint({ g, type, fitType, oval, mix, clamp, COL, calm }), gully = gullyCricket({ g, type, fitType, oval, mix, clamp, COL, calm });
+const sprint = streetSprint({ g, type, fitType, oval, mix, clamp, COL, calm });
 const hasPic = () => stream && cam.readyState >= 2 && cam.videoWidth;
 function poster(now) {
-  if (running()) { sprint.poster(W, H, now); return; } if (batting()) { gully.poster(W, H, now); return; }
+  if (running()) { sprint.poster(W, H, now); return; }
   g.fillStyle = '#e8304a'; g.fillRect(0, 0, W, H);
   const tall = H > W, m = Math.min(W, H), cx = tall ? W * .5 : W * .8, cy = tall ? H * .15 : H * .5, r = tall ? Math.min(W * .32, H * .15) : Math.min(H * .46, W * .2);
   g.fillStyle = '#c51d38'; g.save(); g.translate(cx, cy); g.rotate(-.35); g.fillRect(-W * 1.5, -m * .13, W * 3, m * .26); g.restore();
@@ -645,12 +602,12 @@ function lobby() {
       }
       head = j.length ? `${j.length} in, starting in ${Math.max(1, Math.ceil(S.left))}` : S.tracks.length ? 'Raise a hand to join' : 'Stand where the camera can see you';
       const next = [0, 1, 2, 3].map(slotOf).find(k => !j.some(t => t.slot === k)), nm = next != null && j.length + farList.length < 4 ? names[slotOf(next)] : '';
-      sub ||= nm ? `Next hand up is ${nm}` : j.length + farList.length >= 4 ? 'Everyone’s in' : j.length ? 'Raise a hand now to join this round' : running() ? 'Step back until your knees show, 3 to 4 metres' : batting() ? 'Leave space to swing, about 3 metres back' : 'Side by side, about 3 metres back';
+      sub ||= nm ? `Next hand up is ${nm}` : j.length + farList.length >= 4 ? 'Everyone’s in' : j.length ? 'Raise a hand now to join this round' : running() ? 'Step back until your knees show, 3 to 4 metres' : 'Side by side, about 3 metres back';
     }
   } else {
-    head = S.input === 'motion' ? 'Fast mode' : 'Touch mode'; sub ||= S.input === 'motion' ? 'Pick how many players, then stand one per lane' : running() ? 'Tap left and right in your own area to run' : batting() ? 'Swipe in your own area as the ball arrives' : 'Pick how many players, then swipe in your own area';
+    head = S.input === 'motion' ? 'Fast mode' : 'Touch mode'; sub ||= S.input === 'motion' ? 'Pick how many players, then stand one per lane' : running() ? 'Tap left and right in your own area to run' : 'Pick how many players, then swipe in your own area';
     if (S.input === 'motion') for (let i = 0; i < S.n; i++) { const x = W - (ox + w * (1 - i / S.n)), lw = w / S.n; g.fillStyle = COL[slotOf(i)] + '40'; g.fillRect(x, 0, lw - 2, H); type(myName(slotOf(i)), clamp(x + lw / 2, u * 12, W - u * 12), H * .5, u * 8, COL[slotOf(i)], 'center', .2); }
-    else cells(S.n).forEach((c, i) => { g.fillStyle = COL[i] + '40'; g.fillRect(c.x + 2, c.y * .82 + 2, c.w - 4, c.h * .82 - 4); running() ? sprint.runner(i, c.x + c.w / 2, c.y * .82 + c.h * .76, c.h * .4, calm ? 1 : performance.now() / 110, 3, 0, 0) : batting() ? gully.batter(i, c.x + c.w / 2, c.y * .82 + c.h * .76, c.h * .42, 0, 0) : stamp(art[KINDS[i]].full, c.x + c.w / 2, c.y * .82 + c.h * .5, H * .08, 0); });
+    else cells(S.n).forEach((c, i) => { g.fillStyle = COL[i] + '40'; g.fillRect(c.x + 2, c.y * .82 + 2, c.w - 4, c.h * .82 - 4); running() ? sprint.runner(i, c.x + c.w / 2, c.y * .82 + c.h * .76, c.h * .4, calm ? 1 : performance.now() / 110, 3, 0, 0) : stamp(art[KINDS[i]].full, c.x + c.w / 2, c.y * .82 + c.h * .5, H * .08, 0); });
   }
   if (net.role && !net.live) { head = net.role === 'host' ? `Room code ${net.code}` : 'Joining the room'; sub = net.role === 'host' ? 'Keep this screen open while the other home joins' : ''; }
   if (net.live) {
@@ -687,24 +644,6 @@ function cell(P) {
   if (msg && S.mode !== 'results') { g.fillStyle = '#2b0814a6'; g.fillRect(b.x, b.y, b.w, b.h); fitType(msg, b.x + b.w / 2, b.y + b.h / 2, u * 11, b.w * .85, P.col); }
   g.restore(); g.strokeStyle = P.col; g.lineWidth = u * 1.6; g.strokeRect(b.x + u * .8, b.y + u * .8, b.w - u * 1.6, b.h - u * 1.6);
 }
-function match() {
-  const now = performance.now() / 1000, n = S.players.length, u = H / 100;
-  for (const P of S.players) gully.cell(P, S.sched, S.t, {
-    name: title(P), now, overs: S.opt.overs, bowler: S.opt.bowler, play: S.mode === 'play',
-    msg: P.gone ? 'Left the|match' : P.far ? net.away ? 'Stepped|away' : net.quiet() ? 'Slow|connection' : P.lost ? 'Out of|view' : '' : S.input === 'body' && now - P.track.seen > .8 ? 'Step back|into view' : '',
-    drawCam: c => {
-      const pic = P.far ? farCam : cam, k = c.h / 100; if (c.w > c.h * 1.1) c = { ...c, x: c.x + c.w * .22, w: c.w * .56 };
-      g.save(); g.beginPath(); g.rect(c.x, c.y, c.w, c.h); g.clip();
-      if (P.view && !P.gone && (P.far ? farPic() : hasPic())) { const vh = pic.videoHeight, sh = P.view.h * vh, sw = sh * c.w / c.h; g.save(); g.translate(c.x + c.w, c.y); g.scale(-1, 1); g.drawImage(pic, P.view.x * vh - sw / 2, P.view.y * vh - sh / 2, sw, sh, 0, 0, c.w, c.h); g.restore(); }
-      else if (S.input === 'touch') { fitType('Swipe', c.x + c.w / 2, c.y + c.h * .45, k * 11, c.w * .8); fitType('to swing', c.x + c.w / 2, c.y + c.h * .58, k * 9, c.w * .8); }
-      g.restore();
-    }
-  });
-  if (n === 3) {
-    const x = W / 2, y = H / 2; g.fillStyle = '#e8304a'; g.fillRect(x, y, W / 2, H / 2); type('Scorecard', W * .75, y + u * 11, u * 9);
-    gully.rank(S.players).forEach((P, i) => { const yy = y + u * (23 + i * 9); fitType(title(P), x + W * .07, yy, u * 6.5, W * .2, '#fff', 'left'); type(`${P.runs}${P.outs ? `, ${P.outs} out` : ''}`, x + W * .43, yy, u * 6.5, '#fff', 'right'); });
-  }
-}
 function race() {
   const now = performance.now() / 1000, n = S.players.length, u = H / 100;
   for (const P of S.players) sprint.cell(P, S.players, {
@@ -727,7 +666,6 @@ function race() {
 function round() {
   const c = cells(S.players.length); S.players.forEach((P, i) => { P.box = c[i]; if (!P.view && !P.far) look(P); });
   g.fillStyle = '#2b0814'; g.fillRect(0, 0, W, H);
-  if (batting()) { match(); if (S.mode === 'count') { g.fillStyle = '#2b081480'; g.fillRect(0, 0, W, H); const u = H / 100, k = Math.ceil(S.wait) - 1; type(k > 0 ? k : 'Play!', W / 2, H * .46, u * 34, '#ffd23f', 'center', .1); fitType(S.input === 'touch' ? 'Swipe when the ring closes' : 'Hands together, swing when the ring closes', W / 2, H * .74, u * 7, W * .9, '#fff', 'center', .2); fitType(S.sched[0]?.warm ? 'First, 3 practice balls' : `${S.opt.overs} over${S.opt.overs > 1 ? 's' : ''}, ${gully.names[S.opt.bowler].toLowerCase()} bowler`, W / 2, H * .85, u * 5.5, W * .9, '#ffd23f', 'center', .22); } return; }
   if (running()) { race(); if (S.mode === 'count') { g.fillStyle = '#2b081480'; g.fillRect(0, 0, W, H); const u = H / 100, k = Math.ceil(S.wait) - 1; type(k > 0 ? k : 'Run!', W / 2, H * .5, u * 34, '#ffd23f', 'center', .1); fitType(S.input === 'touch' ? 'Tap left and right, fast' : 'Lift your knees, pump your arms', W / 2, H * .78, u * 7, W * .9, '#fff', 'center', .2); } return; } S.players.forEach(cell);
   const n = S.players.length, u = H / 100, left = S.mode === 'count' ? ROUND : Math.max(0, Math.ceil(ROUND - S.t)), hot = left <= 10;
   if (n === 3) {
@@ -737,13 +675,13 @@ function round() {
   if (S.mode === 'count') { g.fillStyle = '#2b081499'; g.fillRect(0, 0, W, H); const k = Math.ceil(S.wait) - 1; type(k > 0 ? k : 'Slice!', W / 2, H * .5, u * 34, '#ffd23f', 'center', .1); fitType('Slice fruit, avoid bombs', W / 2, H * .78, u * 7, W * .9, '#fff', 'center', .2); }
 }
 function results() {
-  const run = running(), bat = batting(), goal = sprint.LEN;
-  g.fillStyle = '#e8304a'; g.fillRect(0, 0, W, H); const u = H / 100, r = run ? sprint.rank(S.players) : bat ? gully.rank(S.players) : [...S.players].sort((a, b) => b.score - a.score), top = run ? goal : bat ? Math.max(0, r[0].runs) : r[0].score, tie = r.length > 1 && (run ? r[0].d === r[1].d && r[0].fin === r[1].fin : bat ? r[0].runs === r[1].runs && r[0].sixes === r[1].sixes && r[0].outs === r[1].outs : r[1].score === top);
-  fitType(r.length === 1 ? run ? r[0].fin ? `${r[0].fin.toFixed(1)} seconds` : `${Math.floor(r[0].d)} metres` : bat ? `${top} run${top === 1 ? '' : 's'}` : `${top} points` : tie ? 'It’s a tie!' : `${title(r[0])} wins!`, W / 2, u * 13, u * 15, W * .9);
-  fitType(run ? S.record ? 'New best time' : S.bestRun ? `Best time ${S.bestRun.toFixed(1)} s` : `${goal} metre race` : bat ? S.record ? `New ${S.opt.overs}-over record` : `Best in ${S.opt.overs} over${S.opt.overs > 1 ? 's' : ''}: ${S.bestCric[S.opt.overs] || 0}` : S.record ? 'New high score' : `High score ${S.best}`, W / 2, u * 25, u * 5.5, W * .9, '#ffd23f');
+  const run = running(), goal = sprint.LEN;
+  g.fillStyle = '#e8304a'; g.fillRect(0, 0, W, H); const u = H / 100, r = run ? sprint.rank(S.players) : [...S.players].sort((a, b) => b.score - a.score), top = run ? goal : r[0].score, tie = r.length > 1 && (run ? r[0].d === r[1].d && r[0].fin === r[1].fin : r[1].score === top);
+  fitType(r.length === 1 ? run ? r[0].fin ? `${r[0].fin.toFixed(1)} seconds` : `${Math.floor(r[0].d)} metres` : `${top} points` : tie ? 'It’s a tie!' : `${title(r[0])} wins!`, W / 2, u * 13, u * 15, W * .9);
+  fitType(run ? S.record ? 'New best time' : S.bestRun ? `Best time ${S.bestRun.toFixed(1)} s` : `${goal} metre race` : S.record ? 'New high score' : `High score ${S.best}`, W / 2, u * 25, u * 5.5, W * .9, '#ffd23f');
   const grow = calm ? 1 : clamp(S.t / .8, 0, 1), x0 = W * .13, bw = W * .74;
-  r.forEach((P, i) => { const y = u * (31 + i * 10.6), w = Math.max(W * .02, bw * (run ? P.d / goal : top ? (bat ? P.runs : P.score) / top : 0) * (1 - (1 - grow) ** 3)); pill(x0, y, bw, u * 9.5, '#2b081455'); g.save(); g.beginPath(); g.roundRect ? g.roundRect(x0, y, bw, u * 9.5, u * 4.75) : g.rect(x0, y, bw, u * 9.5); g.clip(); g.fillStyle = P.col; g.fillRect(x0, y, w, u * 9.5); g.restore();
-    fitType(title(P), x0 + u * 4, y + u * 4.9, u * 5.5, bw * .27, '#fff', 'left', .22); type(run ? P.fin ? P.fin.toFixed(1) + ' s' : Math.floor(P.d) + ' m' : `${bat ? P.runs : P.score}`, x0 + bw - u * 4, y + u * 4.9, u * 6, '#fff', 'right', .22); type(run ? P.fin ? ['Winner', 'Second', 'Third', 'Fourth'][i] : 'Didn’t finish' : bat ? `${P.sixes} six${P.sixes === 1 ? '' : 'es'}, ${P.outs} out, strike rate ${P.faced ? Math.round(P.runs / P.faced * 100) : 0}` : `${P.cut} sliced, best combo ${P.top}`, W / 2, y + u * 4.9, u * 3.8, '#fff', 'center', .24); });
+  r.forEach((P, i) => { const y = u * (31 + i * 10.6), w = Math.max(W * .02, bw * (run ? P.d / goal : top ? P.score / top : 0) * (1 - (1 - grow) ** 3)); pill(x0, y, bw, u * 9.5, '#2b081455'); g.save(); g.beginPath(); g.roundRect ? g.roundRect(x0, y, bw, u * 9.5, u * 4.75) : g.rect(x0, y, bw, u * 9.5); g.clip(); g.fillStyle = P.col; g.fillRect(x0, y, w, u * 9.5); g.restore();
+    fitType(title(P), x0 + u * 4, y + u * 4.9, u * 5.5, bw * .27, '#fff', 'left', .22); type(run ? P.fin ? P.fin.toFixed(1) + ' s' : Math.floor(P.d) + ' m' : `${P.score}`, x0 + bw - u * 4, y + u * 4.9, u * 6, '#fff', 'right', .22); type(run ? P.fin ? ['Winner', 'Second', 'Third', 'Fourth'][i] : 'Didn’t finish' : `${P.cut} sliced, best combo ${P.top}`, W / 2, y + u * 4.9, u * 3.8, '#fff', 'center', .24); });
   if (S.input === 'body') fitType(S.upFor > 0 ? 'Hold it…' : 'Raise both hands to play again', W / 2, H * .765, u * 5, W * .9, '#fff');
 }
 let then = 0;
@@ -763,18 +701,16 @@ const cleanSched = l => (Array.isArray(l) ? l : []).slice(0, 300).filter(f => f 
 function chat(now) { // what the other phone needs to know, a dozen times a second
   net.tick(ac); if (!net.live) return;
   if (now - sent < (S.mode === 'lobby' || S.mode === 'results' ? .25 : .08)) return; sent = now;
-  if (S.mode === 'lobby' || S.mode === 'title') net.send({ k: 'roster', game: S.game, opt: S.opt, list: roster(), busy: naming, motion: S.input === 'motion', left: S.left });
+  if (S.mode === 'lobby' || S.mode === 'title') net.send({ k: 'roster', game: S.game, list: roster(), busy: naming, motion: S.input === 'motion', left: S.left });
   else if (S.mode === 'results') net.send({ k: 'roster', list: [], busy: true });
-  else net.send({ k: 'live', t: S.t, mode: S.mode, p: S.players.filter(P => !P.far && P.view).map(P => { const q = P.box.w / P.box.h; return { slot: P.slot, name: title(P), score: P.score, combo: P.combo, cut: P.cut, top: P.top, rq: reach(P) * q, view: [P.view.x, P.view.y, P.view.h], lost: !!P.track && performance.now() / 1000 - P.track.seen > .8, run: running() ? [P.d, P.v, P.meter, P.turbo, P.fin] : null, bat: batting() ? tally(P) : null,
+  else net.send({ k: 'live', t: S.t, mode: S.mode, p: S.players.filter(P => !P.far && P.view).map(P => { const q = P.box.w / P.box.h; return { slot: P.slot, name: title(P), score: P.score, combo: P.combo, cut: P.cut, top: P.top, rq: reach(P) * q, view: [P.view.x, P.view.y, P.view.h], lost: !!P.track && performance.now() / 1000 - P.track.seen > .8, run: running() ? [P.d, P.v, P.meter, P.turbo, P.fin] : null,
     h: P.track ? P.track.hands.map(h => { if (!h) return null; const c = toCell(P, h.x, h.y); return [(c.u - .5) * q, c.v]; }) : [] }; }) });
 }
-const takeOpt = o => { if (o && gully.overs.includes(o.overs)) S.opt.overs = o.overs; if (o && gully.bowlers.includes(o.bowler)) S.opt.bowler = o.bowler; };
-const takeTally = (P, l) => { if (Array.isArray(l)) [P.runs, P.outs, P.sixes, P.fours, P.faced] = [0, 1, 2, 3, 4].map(i => num(l[i], 0, 999)); };
 const farOne = slot => S.players.find(P => P.far && P.slot === slot);
 function onMessage(m) {
-  if (m.k === 'roster') { farList = cleanList(m.list).slice(0, 3); farBusy = !!m.busy; farMotion = !!m.motion; if (net.role === 'guest' && S.mode === 'lobby' && ['run', 'fruit', 'cric'].includes(m.game)) { const was = S.game + S.opt.overs + S.opt.bowler; takeOpt(m.opt); if (m.game !== S.game) pickGame(m.game, false); if (was !== S.game + S.opt.overs + S.opt.bowler) show(); } if (net.role === 'guest') S.left = num(m.left, 0, 6, 6); }
+  if (m.k === 'roster') { farList = cleanList(m.list).slice(0, 3); farBusy = !!m.busy; farMotion = !!m.motion; if (net.role === 'guest' && S.mode === 'lobby' && ['run', 'fruit'].includes(m.game) && m.game !== S.game) { pickGame(m.game, false); show(); } if (net.role === 'guest') S.left = num(m.left, 0, 6, 6); }
   else if (m.k === 'start' && net.role === 'guest') {
-    const list = cleanList(m.order).map(o => ({ ...o, far: !o.far })), sched = m.game === 'cric' ? gully.clean(m.sched) : cleanSched(m.sched); takeOpt(m.opt); if (!list.length || (m.game !== 'run' && !sched.length)) return; pickGame(m.game, false);
+    const list = cleanList(m.order).map(o => ({ ...o, far: !o.far })), sched = cleanSched(m.sched); if (!list.length || (m.game !== 'run' && !sched.length)) return; pickGame(m.game, false);
     snd.join(); setup(list); begin(Math.max(1, num(m.wait, 1, 12, 4) - net.rtt / 2), sched);
   }
   else if (m.k === 'again' && net.role === 'host') { if (S.mode !== 'lobby') again(); }
@@ -786,22 +722,17 @@ function onMessage(m) {
     for (const o of Array.isArray(m.p) ? m.p.slice(0, 4) : []) {
       const P = farOne(o?.slot); if (!P || !Array.isArray(o.view)) continue; const q = P.box.w / P.box.h;
       P.name = tidy(o.name) || P.name; P.score = num(o.score, 0, 99999, P.score); P.combo = num(o.combo, 0, 999); P.cut = num(o.cut, 0, 999); P.top = num(o.top, 0, 999); P.rq = num(o.rq, .05, 2, .43); P.lost = !!o.lost;
-      if (batting()) takeTally(P, o.bat);
       if (Array.isArray(o.run)) { const L = sprint.LEN, [d, v, me, tu, fi] = o.run, at = num(d, 0, L); P.d = Math.abs(at - P.d) > 6 || fi ? at : mix(P.d, Math.min(L, at + num(v, 0, 20) * net.rtt / 2), .35); P.v = num(v, 0, 20); P.meter = num(me, 0, 1); P.turbo = num(tu, 0, 3); P.fin = num(fi, 0, 400); }
       P.view = { x: num(o.view[0], -5, 5, .9), y: num(o.view[1], -5, 5, .45), h: num(o.view[2], .05, 5, .5) };
       P.hands = (Array.isArray(o.h) ? o.h : []).slice(0, 2).map((h, i) => { if (!Array.isArray(h)) return null; const c = { u: .5 + num(h[0], -9, 9) / q, v: num(h[1], -9, 9) }; (P.trail[i] ??= []).push({ ...c, t: S.t }); if (P.trail[i].length > 14) P.trail[i].shift(); return c; });
     }
-  }
-  else if (m.k === 'bat') {
-    const P = farOne(m.slot), b = S.sched.find(b => b.id === m.id), q = m.res; if (!P || !b || !q || !batting() || P.res?.id === b.id || !['count', 'play'].includes(S.mode)) return;
-    gully.apply(P, b, { runs: [0, 1, 2, 4, 6].includes(q.runs) ? q.runs : 0, out: !!q.out, how: ['Bowled!', 'Caught!', 'Missed', 'Dot ball', 'Nice!'].includes(q.how) ? q.how : '', touch: !!q.touch, hit: !!q.hit, swung: !!q.swung, dir: num(q.dir, -1, 1), note: ['late', 'early'].includes(q.note) ? q.note : undefined }, S.t);
   }
   else if (m.k === 'cut') {
     const P = farOne(m.slot); if (!P || !art[m.kind] || !['count', 'play'].includes(S.mode)) return;
     P.done.add(m.id); P.live = P.live.filter(f => f.id !== m.id); P.score = num(m.score, 0, 99999, P.score); if (m.kind === 'bomb') P.flash = 1;
     burst(P, m.kind, { u: .5 + num(m.x, -2, 2) * reach(P), v: num(m.v, -.5, 1.5, .5) }, num(m.ang, -9, 9), Math.round(num(m.pts, -99, 99)));
   }
-  else if (m.k === 'final') for (const o of Array.isArray(m.p) ? m.p : []) { const P = farOne(o?.slot); if (P) { P.score = num(o.score, 0, 99999, P.score); P.cut = num(o.cut, 0, 999); P.top = num(o.top, 0, 999); if (running()) { P.d = num(o.d, 0, sprint.LEN, P.d); P.fin = num(o.fin, 0, 400, P.fin); } if (batting()) takeTally(P, o.bat); } }
+  else if (m.k === 'final') for (const o of Array.isArray(m.p) ? m.p : []) { const P = farOne(o?.slot); if (P) { P.score = num(o.score, 0, 99999, P.score); P.cut = num(o.cut, 0, 999); P.top = num(o.top, 0, 999); if (running()) { P.d = num(o.d, 0, sprint.LEN, P.d); P.fin = num(o.fin, 0, 400, P.fin); } } }
 }
 function farLeft() {
   farList = []; farBusy = false; farMotion = false; S.hint = 'The other home left.';
@@ -867,30 +798,25 @@ $('fresh').onclick = () => { wake(); toLobby(); };
 addEventListener('keydown', e => { if (naming || !$('net').hidden) return; if (e.key === 'Escape' || e.key === 'p') S.paused ? $('resume').click() : pause(); });
 document.addEventListener('visibilitychange', () => { if (net.live) net.send({ k: 'away', on: document.hidden }); if (document.hidden) pause(); else { if (farCam.srcObject && farCam.paused) farCam.play().catch(() => {}); if (S.mode !== 'title') awake(); if (stream && cam.paused) cam.play().catch(() => {}); } });
 for (const b of document.querySelectorAll('[data-game]')) b.onclick = () => pickGame(b.dataset.game);
-for (const b of document.querySelectorAll('.swap')) b.onclick = () => { wake(); naming = true; $('choose').hidden = false; for (const n of document.querySelectorAll('[data-next]')) n.hidden = n.dataset.next === S.game; };
-for (const b of document.querySelectorAll('[data-next]')) b.onclick = () => { naming = false; $('choose').hidden = true; pickGame(b.dataset.next); };
-$('nochoose').onclick = () => { naming = false; $('choose').hidden = true; show(); };
-$('ov').onclick = () => setOpt({ overs: nextOf(gully.overs, S.opt.overs) }); $('bw').onclick = () => setOpt({ bowler: nextOf(gully.bowlers, S.opt.bowler) });
+for (const b of document.querySelectorAll('.swap')) b.onclick = () => { wake(); pickGame(running() ? 'fruit' : 'run'); };
 const fingers = new Map;
 const at = e => ({ x: e.clientX / innerWidth * W, y: e.clientY / innerHeight * H });
 cv.addEventListener('pointerdown', e => { if (S.input !== 'touch' || S.mode !== 'play') return; const p = at(e), P = S.players.find(P => p.x >= P.box.x && p.x < P.box.x + P.box.w && p.y >= P.box.y && p.y < P.box.y + P.box.h); if (P && running()) { // each tap is a step, and it only counts on the other side from the last one
     const side = p.x < P.box.x + P.box.w / 2 ? -1 : 1, now = performance.now() / 1000; if (side !== P.side) { P.side = side; P.steps++; sprint.beat(P.leg, now); sprint.beat(P.arm, now); }
   }
   if (P) fingers.set(e.pointerId, { y0: p.y, P, x: p.x, y: p.y, t: e.timeStamp }); });
-addEventListener('pointermove', e => { const f = fingers.get(e.pointerId); if (!f || S.mode !== 'play' || S.paused || f.P !== S.players[f.P.i]) return; const p = at(e), b = f.P.box; if (running()) { if (f.y0 - p.y > b.h * .2) sprint.boost(f.P); return; }
-  if (batting()) { const dx = p.x - f.x, dy = p.y - f.y, len = Math.hypot(dx, dy), v = len / b.h / Math.max(.006, (e.timeStamp - f.t) / 1000); if (v > 1.3 && len > 2 && S.t > (f.P.rest || 0)) { f.P.rest = S.t + .45; gully.tap(f.P, S.t, v / 6, dx / (len || 1), -dy / (len || 1)); } Object.assign(f, p, { t: e.timeStamp }); return; }
-  const c = q => ({ u: (q.x - b.x) / b.w, v: (q.y - b.y) / b.h }); swipe(f.P, c(f), c(p), (e.timeStamp - f.t) / 1000, e.pointerId % 10); Object.assign(f, p, { t: e.timeStamp }); });
+addEventListener('pointermove', e => { const f = fingers.get(e.pointerId); if (!f || S.mode !== 'play' || S.paused || f.P !== S.players[f.P.i]) return; const p = at(e), b = f.P.box; if (running()) { if (f.y0 - p.y > b.h * .2) sprint.boost(f.P); return; } const c = q => ({ u: (q.x - b.x) / b.w, v: (q.y - b.y) / b.h }); swipe(f.P, c(f), c(p), (e.timeStamp - f.t) / 1000, e.pointerId % 10); Object.assign(f, p, { t: e.timeStamp }); });
 for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => fingers.delete(e.pointerId));
 try { document.fonts.load('40px "Lilita One"').catch(() => {}); } catch {}
 if (/^#room-\w/.test(location.hash)) $('online').click();
 function thumbs() { // small pictures on the game buttons
-  const [a, b, d] = document.querySelectorAll('#games canvas'), x = a.getContext('2d'), y = b.getContext('2d'); x.clearRect(0, 0, 168, 128); y.clearRect(0, 0, 168, 128);
+  const [a, b] = document.querySelectorAll('#games canvas'), x = a.getContext('2d'), y = b.getContext('2d'); x.clearRect(0, 0, 168, 128); y.clearRect(0, 0, 168, 128);
   x.save(); x.translate(84, 60); x.rotate(-.3); x.drawImage(art.melon.half, -88, -88, 176, 176); x.restore(); x.drawImage(art.orange.full, 96, 52, 78, 78); x.drawImage(art.kiwi.full, -8, 58, 70, 70);
-  sprint.thumb(y); const z = d.getContext('2d'); z.clearRect(0, 0, 168, 128); gully.thumb(z);
+  sprint.thumb(y);
 }
 thumbs(); try { document.fonts.ready.then(() => setTimeout(thumbs, 300)); } catch {}
 pickGame(S.game, false);
-window.sliceSquad = { pickGame, sprint, gully, setOpt, S, step, onPoses, setup, begin, launch, toLobby, place, net, info: () => ({ trackerReady, trackerFailed, loadPct, tracks: S.tracks.length }) };
+window.sliceSquad = { pickGame, sprint, S, step, onPoses, setup, begin, launch, toLobby, place, net, info: () => ({ trackerReady, trackerFailed, loadPct, tracks: S.tracks.length }) };
 fit(); show(); requestAnimationFrame(frame);
 }
 </script>
