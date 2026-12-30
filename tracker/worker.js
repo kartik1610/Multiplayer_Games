@@ -68,7 +68,7 @@ onmessage = async e => {
       const k = i => [d[o + i * 3 + 1], d[o + i * 3], d[o + i * 3 + 2]];
       // the hand sits a little past the wrist, in line with the forearm
       const hand = (el, wr) => { const a = k(el), b = k(wr); return a[2] > .15 ? [b[0] + (b[0] - a[0]) * .4, b[1] + (b[1] - a[1]) * .4, b[2]] : b; };
-      poses.push([k(0), k(5), k(6), k(9), k(10), hand(7, 9), hand(8, 10), k(11), k(12), k(13), k(14), k(15), k(16)]);
+      poses.push([k(0), k(5), k(6), k(9), k(10), hand(7, 9), hand(8, 10), k(11), k(12), k(13), k(14), k(15), k(16), k(7), k(8)]);
       looks.push(clothes(px, W, h, k(5), k(6), k(11), k(12)));
     }
     postMessage({ type: 'poses', poses, looks });

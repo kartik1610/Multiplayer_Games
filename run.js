@@ -43,7 +43,7 @@ function streetSprint(kit) { // kit: { g, type, fitType, oval, stamp, mix, clamp
   R.rank = players => [...players].sort((a, b) => (a.fin || 1e9) - (b.fin || 1e9) || b.d - a.d);
 
   /* ---- pictures: the painting itself is in street.js ---- */
-  const art = streetArt({ mix, clamp, COL, calm });
+  const art = R.art = streetArt({ mix, clamp, COL, calm });
   const rr = (c, x, y, w, h, r, f) => { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); if (f) { c.fillStyle = f; c.fill(); } };
   R.runner = (slot, x, y, u, phase, v, turbo, cheer, alpha) => art.runner(g, slot, x, y, u, phase, v, turbo, cheer, alpha);
   R.ready = art.paint;

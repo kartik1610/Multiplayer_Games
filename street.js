@@ -138,13 +138,15 @@ function streetArt(kit) { // kit: { oval, mix, clamp, COL, calm }
     for (let k = 0; k < 4; k++) for (let i = 0; i <= 9; i++) petal(c, 44 + (w - 88) * (k + i / 9) / 4, 128 + Math.sin(i / 9 * Math.PI) * 44, 14, i % 2 ? '#f07c1e' : '#f2bd2e');
   }
 
+  A.tools = { sheet, form, grad, glow, box, disc, trace, word, petal, grain, lite, dark, tint, capsule, between, rnd, INK, SKIN, TOP, LEGS, HAIR, sow: n => { seed = n; } }; // the same brushes, for the other games
   A.paint = () => {
     if (A.ready) return; A.ready = true; seed = 7; A.sky = sheet(1500, 560, sky); A.far = sheet(1900, 300, distance); A.shops = sheet(SW * 6 + GAP * 3, 620, bazaar, .9); A.road = sheet(1200, 230, road);
-    A.folk = FOLK.map((f, i) => [person(f, i, 0), person(f, i, 1)]); A.props = Object.fromEntries(Object.entries(PROPS).map(([k, [w, h, f]]) => [k, sheet(w, h, f)])); A.cars = CARS.map(l => l.map(f => sheet(420, 200, f, 2))); A.men = [0, 1, 2, 3].map(runnerParts); A.gate = sheet(760, 640, gate);
+    A.folk = FOLK.map((f, i) => [person(f, i, 0), person(f, i, 1)]); A.props = Object.fromEntries(Object.entries(PROPS).map(([k, [w, h, f]]) => [k, sheet(w, h, f)])); A.cars = CARS.map(l => l.map(f => sheet(420, 200, f, 2))); A.men ??= [0, 1, 2, 3].map(runnerParts); A.gate = sheet(760, 640, gate);
     A.puff = sheet(100, 100, c => { for (let i = 0; i < 9; i++) glow(c, 50 + between(-16, 16), 50 + between(-14, 14), 34, '#f0cfa0', .3); }); A.fire = sheet(100, 100, c => { glow(c, 50, 50, 50, '#ff7a1a', .9); glow(c, 50, 50, 26, '#fff0a0', 1); }); A.petals = ['#f07c1e', '#f2bd2e', '#e8407a'].map(p => sheet(30, 30, c => petal(c, 15, 15, 12, p)));
   };
-  try { Promise.all([document.fonts.load('700 40px "Baloo 2"', 'चाय किराना मिठाई साड़ी फल पतंग ताज़ा ऑटो शुभ यात्रा HORN'), document.fonts.load('40px "Lilita One"', 'FINISH')]).then(() => { A.ready = false; }).catch(() => {}); } catch {}
+  try { Promise.all([document.fonts.load('700 40px "Baloo 2"', 'चाय किराना मिठाई साड़ी फल पतंग ताज़ा ऑटो शुभ यात्रा HORN'), document.fonts.load('40px "Lilita One"', 'FINISH')]).then(() => { A.ready = false; A.men = null; A.fonts = true; }).catch(() => {}); } catch {}
 
+  A.parts = slot => { A.men ??= [0, 1, 2, 3].map(runnerParts); return A.men[slot]; };
   A.runner = (g, slot, x, y, u, phase, v, turbo, cheer, alpha = 1) => {
     A.paint(); const M = A.men[slot], [back, front] = A.cars[slot], k = u / U, p = clamp(v / 5, 0, 1), S = Math.sin(phase), bob = Math.max(0, Math.sin(phase * 2 + .5)) * .03 * p * u, lean = .11 * p + (turbo ? .06 : 0), joy = !!cheer;
     const put = (img, jx, jy, px, py, rot, sc = 1) => { g.save(); g.translate(px, py); g.rotate(rot); g.scale(k * sc, k * sc); g.drawImage(img, -jx, -jy); g.restore(); };

@@ -2,12 +2,13 @@
 
 **Play:** https://kartik1610.github.io/Multiplayer_Games/
 
-## Slice Squad and Street Sprint
+## Slice Squad, Street Sprint and Hole in the Wall
 
-Two party games for one to four people, with a phone camera as the controller. Made to be mirrored to a TV. Pick the game on the first page.
+Three party games for one to four people, with a phone camera as the controller. Made to be mirrored to a TV. Pick the game on the first page.
 
 - **Slice Squad**: slice flying fruit with your hands and dodge the bombs.
 - **Street Sprint**: run on the spot to race a runner who carries a car round the waist. Knees drive it, pumping your arms adds speed, and raising both hands with a full meter gives a turbo. 250 metres, and the race ends 30 seconds after the first finisher.
+- **Hole in the Wall**: ten walls slide at you, each with a pose cut out. Copy the pose and hold it to get through. Better matches and clean runs score more. With three or more people on one camera, only poses that need little elbow room come up.
 
 ## Run it
 
@@ -21,7 +22,7 @@ Then open `http://localhost:8000`. To play on a phone, host the folder on any st
 
 1. Mirror the phone to the TV and turn it sideways, back camera facing the players.
 2. Tap **Start camera**, then stand side by side about 3 metres back.
-3. Raise a hand to join. Rounds last 60 seconds.
+3. Raise a hand to join. A game takes about a minute.
 4. Raise both hands on the results screen to play again.
 
 Set names with **Player names**. People get them in the order they raise a hand, and keep the same colour for the whole session.
@@ -38,13 +39,14 @@ If joining says the networks don't allow a direct call, add a TURN relay under *
 
 Fruit is worth 10 points, a glowing mango 50, and a bomb costs 30. Quick slices in a row add combo points.
 
-**Fast mode** slices with any movement, for phones that can't run hand tracking. **Play by touch** needs no camera.
+**Fast mode** plays Slice Squad and Street Sprint with any movement, for phones that can't run hand tracking. Hole in the Wall needs tracking or touch. **Play by touch** needs no camera.
 
 ## Files
 
 - `index.html`: the first page, shared parts and Slice Squad
 - `run.js`: Street Sprint
 - `street.js`: the painted street, crowd, cars and runners for Street Sprint
+- `wall.js`: Hole in the Wall, its poses and its painted stage
 - `online/room.js`: rooms, video and voice between two phones
 - `online/peerjs.min.js`: PeerJS 1.5.4 (MIT)
 - `tracker/worker.js`: finds people in each camera frame, on the device
