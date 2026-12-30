@@ -111,7 +111,7 @@ const COL = ['#ff6b5e', '#ffd23f', '#35c9ee', '#ff8fd6'], SHADE = ['Red', 'Yello
 const ROUND = 60, FLIGHT = 2.7, R = .115, TAU = Math.PI * 2;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
-const GIT = 'https://raw.githack.com/kartik1610/FootNotes/slice-squad/index.html';
+const GIT = 'https://kartik1610.github.io/Multiplayer_Games/';
 const S = { mode: 'title', input: 'touch', t: 0, n: 4, players: [], sched: [], tracks: [], paused: false, facing: 'environment', fps: 0, best: 0, hint: '', lanes: 1, game: 'fruit', bestRun: 0, order: [], ready: false, left: 6 };
 try { S.best = +localStorage.getItem('slice-best') || 0; S.bestRun = +localStorage.getItem('slice-best-run') || 0; if (localStorage.getItem('slice-game') === 'run') S.game = 'run'; } catch {}
 const running = () => S.game === 'run';

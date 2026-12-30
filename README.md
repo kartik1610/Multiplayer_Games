@@ -1,4 +1,8 @@
-# Slice Squad and Street Sprint
+# Multiplayer Games
+
+**Play:** https://kartik1610.github.io/Multiplayer_Games/
+
+## Slice Squad and Street Sprint
 
 Two party games for one to four people, with a phone camera as the controller. Made to be mirrored to a TV. Pick the game on the first page.
 
